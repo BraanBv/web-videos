@@ -1,6 +1,6 @@
-/** Grupos de la prepa: 6 semestres × 2 especialidades. */
+/** Grupos de la prepa: por ahora solo hay 1°, 3° y 5° semestre, cada uno con 2 especialidades. */
 
-export const SEMESTERS = [1, 2, 3, 4, 5, 6] as const;
+export const SEMESTERS = [1, 3, 5] as const;
 
 export type Specialty = 'ejecutivo-bilingue' | 'computacion';
 

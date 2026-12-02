@@ -39,7 +39,7 @@ Para la deteccion de contenido inapropiado en los videos, los usuarios pueden **
 
 - Registro, login y logout (JWT de 7 días, contraseñas con bcrypt).
 - Roles: **Usuario** (ve, comenta, da like, reporta), **Creador** (además sube/edita/elimina sus videos) y **Admin** (todo + moderación).
-- Cortos organizados por **grupo**: semestre (1° a 6°) y especialidad (**Ejecutivo Bilingüe** o **Computación**). Catálogo con filtros y pantalla de inicio que explica el propósito del proyecto.
+- Cortos organizados por **grupo**: semestre (1°, 3° y 5°) y especialidad (**Ejecutivo Bilingüe** o **Computación**). Catálogo con filtros y pantalla de inicio que explica el propósito del proyecto.
 - Subir cortometraje con:
   - **Miniatura obligatoria** (JPG/PNG/WEBP, máx 5 MB).
   - **Número de integrantes del equipo** (campo propio, 1 a 20) y **el nombre de cada integrante**.

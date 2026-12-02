@@ -30,7 +30,7 @@ export interface VideoFiles {
 
 const validateGroup = (semesterValue: unknown, specialtyValue: unknown): { semester: number; specialty: Specialty } => {
   const semester = Number(str(semesterValue) || semesterValue);
-  if (!isSemester(semester)) throw new HttpError(400, 'Selecciona el semestre del grupo (1° a 6°)');
+  if (!isSemester(semester)) throw new HttpError(400, 'Selecciona el semestre del grupo (1°, 3° o 5°)');
   const specialty = str(specialtyValue);
   if (!isSpecialty(specialty)) throw new HttpError(400, 'Selecciona la especialidad: Ejecutivo Bilingüe o Computación');
   return { semester, specialty };
@@ -91,7 +91,8 @@ export const toVideoResponse = (video: Video, viewer?: PublicUser): VideoRespons
   const author = usersRepository.findById(video.userId);
   return {
     ...rest,
-    semester: video.semester ?? null,
+    // Un semestre que ya no existe (p. ej. 6°) se muestra como "sin grupo" para que lo reasignen.
+    semester: isSemester(video.semester) ? video.semester : null,
     specialty: video.specialty ?? null,
     videoUrl: `/uploads/${filename}`,
     thumbnailUrl: `/uploads/${thumbnailFilename}`,

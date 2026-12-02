@@ -3,7 +3,7 @@
   const app = document.getElementById('app');
   const nav = document.getElementById('nav');
   const MAX_TEAM = 20;
-  const SEMESTERS = [1, 2, 3, 4, 5, 6];
+  const SEMESTERS = [1, 3, 5];
   const SPECIALTIES = [
     { key: 'computacion', label: 'Computación', cls: 'comp', color: 'var(--comp)' },
     { key: 'ejecutivo-bilingue', label: 'Ejecutivo Bilingüe', cls: 'bil', color: 'var(--bil)' },
@@ -198,13 +198,13 @@
           h('a', { href: uploadHref, class: 'btn secondary', text: 'Subir el corto de mi equipo' })),
         h('div', { class: 'hero-stats' },
           h('div', {}, h('strong', { text: String(groups.total) }), h('span', { text: groups.total === 1 ? 'corto publicado' : 'cortos publicados' })),
-          h('div', {}, h('strong', { text: `${groupsWithShorts}/12` }), h('span', { text: 'grupos con corto' })))),
+          h('div', {}, h('strong', { text: `${groupsWithShorts}/${SEMESTERS.length * SPECIALTIES.length}` }), h('span', { text: 'grupos con corto' })))),
       feature)));
 
     const tracks = h('section', { class: 'block tint' }, wrap(
       h('div', { class: 'block-head' },
         h('div', {}, h('h2', { class: 'title-lg', text: 'Encuentra el corto de tu grupo' }),
-          h('p', { class: 'muted', text: 'Seis semestres, dos especialidades. Elige el tuyo.' }))),
+          h('p', { class: 'muted', text: 'Tres semestres, dos especialidades. Elige el tuyo.' }))),
       h('div', { class: 'tracks' }, SPECIALTIES.map((s) => h('div', { class: `track ${s.cls}` },
         h('div', { class: 'track-head' },
           h('h3', { class: 'title-md', text: s.label }),
