@@ -8,9 +8,12 @@ const getFiles = (req: Request): VideoFiles => {
 };
 
 const getDto = (req: Request): VideoDto => {
-  const { title, description, teamSize, teamMembers } = req.body ?? {};
-  return { title, description, teamSize, teamMembers };
+  const { title, description, semester, specialty, teamSize, teamMembers } = req.body ?? {};
+  return { title, description, semester, specialty, teamSize, teamMembers };
 };
+
+const queryString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value ? value : undefined;
 
 export const createVideoController = (req: Request, res: Response) => {
   const video = videosService.create(authUser(req), getDto(req), getFiles(req));
@@ -19,7 +22,18 @@ export const createVideoController = (req: Request, res: Response) => {
 
 export const getVideosController = (req: Request, res: Response) => {
   const mine = req.query.mine === '1' || req.query.mine === 'true';
-  res.json({ data: videosService.list(req.user, { mine }) });
+  const semester = queryString(req.query.semester);
+  res.json({
+    data: videosService.list(req.user, {
+      mine,
+      semester: semester ? Number(semester) : undefined,
+      specialty: queryString(req.query.specialty),
+    }),
+  });
+};
+
+export const getGroupsController = (req: Request, res: Response) => {
+  res.json({ data: videosService.groups(req.user) });
 };
 
 export const getVideoController = (req: Request, res: Response) => {

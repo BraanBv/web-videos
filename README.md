@@ -1,4 +1,4 @@
-# Web videos — Cortos de la Prepa
+# Toma Uno — cortometrajes de la prepa
 
 Plataforma para que los grupos de la prepa suban sus cortometrajes y se puedan ver, con comentarios, likes y autenticación de usuarios. Este proyecto es un proyecto escolar con fines de aprender. Hay que aclarar que esto es un MVP.
 
@@ -39,6 +39,7 @@ Para la deteccion de contenido inapropiado en los videos, los usuarios pueden **
 
 - Registro, login y logout (JWT de 7 días, contraseñas con bcrypt).
 - Roles: **Usuario** (ve, comenta, da like, reporta), **Creador** (además sube/edita/elimina sus videos) y **Admin** (todo + moderación).
+- Cortos organizados por **grupo**: semestre (1° a 6°) y especialidad (**Ejecutivo Bilingüe** o **Computación**). Catálogo con filtros y pantalla de inicio que explica el propósito del proyecto.
 - Subir cortometraje con:
   - **Miniatura obligatoria** (JPG/PNG/WEBP, máx 5 MB).
   - **Número de integrantes del equipo** (campo propio, 1 a 20) y **el nombre de cada integrante**.
@@ -66,8 +67,9 @@ Al iniciar se crea (o asegura) la cuenta de administrador definida en `ADMIN_EMA
 | GET | `/api/users`, `/api/users/:id` | Admin |
 | PATCH | `/api/users/:id` (nombre; rol solo admin) | Autenticado |
 | PATCH | `/api/users/:id/suspend` · DELETE `/api/users/:id` | Admin |
-| GET | `/api/videos` (`?mine=1`), `/api/videos/:id` | Público |
-| POST | `/api/videos` (multipart: `title`, `description`, `teamSize`, `teamMembers` JSON, `video`, `thumbnail`) | Creador/Admin |
+| GET | `/api/videos` (`?mine=1`, `?semester=3`, `?specialty=computacion`), `/api/videos/:id` | Público |
+| GET | `/api/videos/groups` (semestres, especialidades y conteo por grupo) | Público |
+| POST | `/api/videos` (multipart: `title`, `description`, `semester`, `specialty`, `teamSize`, `teamMembers` JSON, `video`, `thumbnail`) | Creador/Admin |
 | PATCH / DELETE | `/api/videos/:id` | Dueño/Admin |
 | GET / POST | `/api/videos/:id/comments` | Público / Autenticado |
 | GET / POST | `/api/comments/:id/replies` | Público / Autenticado |

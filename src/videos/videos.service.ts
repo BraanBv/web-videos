@@ -9,11 +9,14 @@ import likesService from '../likes/likes.service';
 import commentsService from '../comments/comments.service';
 import videosRepository from './videos.repository';
 import { Video, VideoResponse } from './videos.entity';
+import { isSemester, isSpecialty, SEMESTERS, Specialty, SPECIALTIES } from './groups';
 
 /** Datos que llegan del formulario (multipart) al crear o editar un video. */
 export interface VideoDto {
   title?: unknown;
   description?: unknown;
+  semester?: unknown;
+  specialty?: unknown;
   teamSize?: unknown;
   teamMembers?: unknown;
 }
@@ -24,6 +27,14 @@ export interface VideoFiles {
 }
 
 // ---------- Validación ----------
+
+const validateGroup = (semesterValue: unknown, specialtyValue: unknown): { semester: number; specialty: Specialty } => {
+  const semester = Number(str(semesterValue) || semesterValue);
+  if (!isSemester(semester)) throw new HttpError(400, 'Selecciona el semestre del grupo (1° a 6°)');
+  const specialty = str(specialtyValue);
+  if (!isSpecialty(specialty)) throw new HttpError(400, 'Selecciona la especialidad: Ejecutivo Bilingüe o Computación');
+  return { semester, specialty };
+};
 
 const validateTitle = (value: unknown): string => {
   const title = str(value);
@@ -80,6 +91,8 @@ export const toVideoResponse = (video: Video, viewer?: PublicUser): VideoRespons
   const author = usersRepository.findById(video.userId);
   return {
     ...rest,
+    semester: video.semester ?? null,
+    specialty: video.specialty ?? null,
     videoUrl: `/uploads/${filename}`,
     thumbnailUrl: `/uploads/${thumbnailFilename}`,
     author: author ? { id: author.id, name: author.name } : null,
@@ -108,6 +121,7 @@ const create = (user: PublicUser, dto: VideoDto, files: VideoFiles): VideoRespon
     const video: Video = {
       id: v4(),
       title: validateTitle(dto.title),
+      ...validateGroup(dto.semester, dto.specialty),
       description: validateDescription(dto.description),
       ...validateTeam(dto.teamSize, dto.teamMembers),
       filename: files.video.filename,
@@ -127,14 +141,26 @@ const create = (user: PublicUser, dto: VideoDto, files: VideoFiles): VideoRespon
   }
 };
 
-const list = (viewer: PublicUser | undefined, opts: { mine?: boolean } = {}): VideoResponse[] => {
-  let videos = videosRepository.findAll();
+export interface ListOptions {
+  mine?: boolean;
+  semester?: number | undefined;
+  specialty?: string | undefined;
+}
+
+/** Videos que el visitante puede ver en el catálogo público. */
+const publicVideos = (viewer: PublicUser | undefined): Video[] =>
+  videosRepository.findAll().filter((v) => viewer?.role === 'admin' || !v.hidden);
+
+const list = (viewer: PublicUser | undefined, opts: ListOptions = {}): VideoResponse[] => {
+  let videos: Video[];
   if (opts.mine) {
     if (!viewer) throw new HttpError(401, 'Debes iniciar sesión');
-    videos = videos.filter((v) => v.userId === viewer.id);
-  } else if (viewer?.role !== 'admin') {
-    videos = videos.filter((v) => !v.hidden);
+    videos = videosRepository.findAll().filter((v) => v.userId === viewer.id);
+  } else {
+    videos = publicVideos(viewer);
   }
+  if (opts.semester !== undefined) videos = videos.filter((v) => v.semester === opts.semester);
+  if (opts.specialty !== undefined) videos = videos.filter((v) => v.specialty === opts.specialty);
   return videos
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((v) => toVideoResponse(v, viewer));
@@ -153,6 +179,9 @@ const update = (viewer: PublicUser, id: string, dto: VideoDto, files: VideoFiles
     const changes: Partial<Video> = {};
     if (dto.title !== undefined) changes.title = validateTitle(dto.title);
     if (dto.description !== undefined) changes.description = validateDescription(dto.description);
+    if (dto.semester !== undefined || dto.specialty !== undefined) {
+      Object.assign(changes, validateGroup(dto.semester ?? video.semester, dto.specialty ?? video.specialty));
+    }
     if (dto.teamSize !== undefined || dto.teamMembers !== undefined) {
       Object.assign(changes, validateTeam(dto.teamSize ?? video.teamSize, dto.teamMembers ?? video.teamMembers));
     }
@@ -197,4 +226,21 @@ const setHidden = (id: string, hidden: boolean): void => {
 
 const exists = (id: string): boolean => !!videosRepository.findById(id);
 
-export default { create, list, getById, update, remove, removeById, removeAllByUser, setHidden, exists, findVisible };
+/** Semestres y especialidades con el número de cortos visibles en cada combinación. */
+const groups = (viewer: PublicUser | undefined) => {
+  const videos = publicVideos(viewer);
+  return {
+    semesters: [...SEMESTERS],
+    specialties: SPECIALTIES,
+    counts: SEMESTERS.flatMap((semester) =>
+      SPECIALTIES.map(({ key }) => ({
+        semester,
+        specialty: key,
+        count: videos.filter((v) => v.semester === semester && v.specialty === key).length,
+      })),
+    ),
+    total: videos.length,
+  };
+};
+
+export default { create, list, groups, getById, update, remove, removeById, removeAllByUser, setHidden, exists, findVisible };

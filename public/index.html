@@ -3,18 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cortos de la Prepa</title>
-  <meta name="description" content="Plataforma para ver y compartir los cortometrajes de los grupos de la prepa.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+  <title>Toma Uno · Cortometrajes de la prepa</title>
+  <meta name="description" content="Toma Uno: el lugar donde se estrenan los cortometrajes de cada grupo de la prepa, por semestre y especialidad.">
+  <meta name="theme-color" content="#F3F1EC">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='12' width='26' height='17' fill='%23141414'/%3E%3Cpath d='M3 5l25-3 1 7-25 3z' fill='%23141414'/%3E%3Cpath d='M9 4.3l3 6.4M16 3.4l3 6.4M23 2.6l3 6.4' stroke='%23F3F1EC' stroke-width='2'/%3E%3Ccircle cx='24' cy='20' r='3' fill='%23E5372B'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a href="#/" class="brand">🎬 <span>Cortos de la Prepa</span></a>
-    <nav id="nav" class="nav"></nav>
+    <div class="topbar-inner">
+      <a href="#/" class="wordmark" aria-label="Toma Uno, inicio">
+        <svg class="wordmark-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="12" width="26" height="17" fill="currentColor"/>
+          <path d="M3 5l25-3 1 7-25 3z" fill="currentColor"/>
+          <path d="M9 4.3l3 6.4M16 3.4l3 6.4M23 2.6l3 6.4" stroke="var(--paper)" stroke-width="2"/>
+          <circle cx="24" cy="20" r="3" fill="var(--rec)"/>
+        </svg>
+        <span>Toma Uno</span>
+      </a>
+      <nav id="nav" class="nav" aria-label="Principal"></nav>
+    </div>
   </header>
 
-  <main id="app" class="container" aria-live="polite"></main>
+  <main id="app" aria-live="polite"></main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>Toma Uno</span>
+      <span>Cortometrajes de la prepa · 1° a 6° semestre · Ejecutivo Bilingüe y Computación</span>
+    </div>
+  </footer>
 
   <div id="toast" class="toast" role="status" hidden></div>
 
