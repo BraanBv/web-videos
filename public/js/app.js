@@ -5,22 +5,25 @@
   const MAX_TEAM = 20;
   const SEMESTERS = [1, 2, 3, 4, 5, 6];
   const SPECIALTIES = [
-    { key: 'ejecutivo-bilingue', label: 'Ejecutivo Bilingüe' },
-    { key: 'computacion', label: 'Computación' },
+    { key: 'computacion', label: 'Computación', cls: 'comp', color: 'var(--comp)' },
+    { key: 'ejecutivo-bilingue', label: 'Ejecutivo Bilingüe', cls: 'bil', color: 'var(--bil)' },
   ];
   const ROLE_LABEL = { admin: 'Admin', creator: 'Creador', user: 'Usuario' };
+  const AVATAR_COLORS = ['#2F6BFF', '#E59A12', '#18A36B', '#E0475B', '#0E9DB3', '#5B6472', '#D9682B'];
 
   // ---------- Íconos (SVG fijos, sin datos de usuario) ----------
   const ICONS = {
-    play: '<path d="M6 4l14 8-14 8z" fill="currentColor"/>',
-    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    heartFill: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/>',
-    comment: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    flag: '<path d="M5 21V4m0 0h12l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    back: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-    arrow: '<path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    comment: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    flag: '<path d="M5.5 21V4.5h11l-2 4 2 4h-11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    edit: '<path d="M4.5 19.5h3.8L19 8.8 15.2 5 4.5 15.7zM13.6 6.6l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    back: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    search: '<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    film: '<rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
+    upload: '<path d="M12 15.5V4.5m0 0L7.5 9M12 4.5L16.5 9M5 15v2.5A2 2 0 0 0 7 19.5h10a2 2 0 0 0 2-2V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    image: '<rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   };
   function icon(name) {
     const span = document.createElement('span');
@@ -47,7 +50,7 @@
   }
 
   function render(...nodes) {
-    app.replaceChildren(...nodes.flat().filter(Boolean));
+    app.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
     window.scrollTo(0, 0);
   }
 
@@ -65,9 +68,7 @@
 
   const fmtDate = (iso) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const pad = (n) => String(n).padStart(2, '0');
-  const specLabel = (key) => SPECIALTIES.find((s) => s.key === key)?.label ?? 'Sin especialidad';
-  const groupLabel = (v) => (v.semester ? `${v.semester}° semestre · ${specLabel(v.specialty)}` : 'Sin grupo asignado');
+  const spec = (key) => SPECIALTIES.find((s) => s.key === key);
   const groupHref = (sem, esp) => {
     const q = new URLSearchParams();
     if (sem) q.set('sem', sem);
@@ -76,15 +77,25 @@
     return `#/cortos${s ? `?${s}` : ''}`;
   };
 
-  /** Tira de metadatos estilo claqueta: "3° SEM · COMPUTACIÓN · 4 INTEGRANTES". */
-  function slate(parts, opts = {}) {
-    const el = h('span', { class: 'slate' });
-    if (opts.rec) el.append(h('span', { class: 'rec-dot' }));
-    parts.filter(Boolean).forEach((p, i) => {
-      if (i) el.append(h('span', { class: 'sep', text: '·' }));
-      el.append(p);
+  /** Etiquetas del grupo: semestre y especialidad (con su color). */
+  function groupBadges(v) {
+    if (!v.semester) return h('div', { class: 'badges' }, h('span', { class: 'badge', text: 'Sin grupo' }));
+    const s = spec(v.specialty);
+    return h('div', { class: 'badges' },
+      h('span', { class: `badge ${s?.cls ?? ''}` }, h('span', { class: 'dot' }), `${v.semester}° ${s?.label ?? ''}`));
+  }
+
+  function initials(name) {
+    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  }
+  function avatar(name, small = false) {
+    let hash = 0;
+    for (const ch of String(name)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return h('span', {
+      class: 'avatar' + (small ? ' sm' : ''), 'aria-hidden': 'true',
+      style: `background:${AVATAR_COLORS[hash % AVATAR_COLORS.length]}`, text: initials(name),
     });
-    return el;
   }
 
   const me = () => Api.session.user;
@@ -101,203 +112,184 @@
   // ---------- Navegación ----------
   function renderNav(route) {
     const user = me();
-    const link = (href, label, key) => h('a', { href, class: route === key ? 'current' : null, text: label });
-    const items = [link('#/cortos', 'Cortos', 'cortos')];
+    const link = (href, label, key) => h('a', { href, class: 'navlink' + (route === key ? ' current' : ''), text: label });
+    const links = h('div', { class: 'nav-links' }, link('#/', 'Inicio', ''), link('#/cortos', 'Cortos', 'cortos'));
+    const account = h('div', { class: 'nav-account' });
     if (user) {
-      if (isRole('creator', 'admin')) {
-        items.push(link('#/mis-cortos', 'Mis cortos', 'mis-cortos'));
-        items.push(link('#/subir', 'Subir corto', 'subir'));
-      }
-      if (isRole('admin')) items.push(link('#/admin', 'Admin', 'admin'));
-      items.push(h('span', { class: 'who', text: `${user.name} · ${ROLE_LABEL[user.role]}` }));
-      items.push(h('button', { class: 'navlink', onclick: logout, text: 'Salir' }));
+      if (isRole('creator', 'admin')) links.append(link('#/mis-cortos', 'Mis cortos', 'mis-cortos'));
+      if (isRole('admin')) links.append(link('#/admin', 'Administrar', 'admin'));
+      if (isRole('creator', 'admin')) account.append(h('a', { href: '#/subir', class: 'btn sm' }, icon('upload'), 'Subir corto'));
+      account.append(
+        h('span', { class: 'me-chip', title: `${user.name} (${ROLE_LABEL[user.role]})` }, avatar(user.name, true), h('span', { class: 'me-name', text: user.name })),
+        h('button', { class: 'navlink', onclick: logout, text: 'Salir' }));
     } else {
-      items.push(link('#/entrar', 'Entrar', 'entrar'));
-      items.push(h('a', { href: '#/registro', class: 'btn small', text: 'Crear cuenta' }));
+      account.append(link('#/entrar', 'Entrar', 'entrar'), h('a', { href: '#/registro', class: 'btn sm', text: 'Crear cuenta' }));
     }
-    nav.replaceChildren(...items);
+    nav.replaceChildren(links, account);
   }
 
   async function logout() {
     try { await Api.post('/api/auth/logout'); } catch {}
     Api.session.clear();
-    toast('Sesión cerrada');
-    go('#/');
-    router();
+    toast('Cerraste sesión');
+    if (location.hash === '#/' || !location.hash) router(); else go('#/');
   }
+
+  const topbar = document.getElementById('topbar');
+  window.addEventListener('scroll', () => topbar.classList.toggle('scrolled', window.scrollY > 4), { passive: true });
 
   // ---------- Componentes ----------
   function videoCard(v) {
     return h('a', { href: `#/video/${v.id}`, class: 'card' },
       h('div', { class: 'card-thumb' },
         h('img', { src: v.thumbnailUrl, alt: '', loading: 'lazy' }),
-        h('div', { class: 'play' }, h('span', {}, icon('play'))),
-        v.hidden ? h('span', { class: 'card-flag', text: 'Oculto' }) : null,
-      ),
-      h('div', { class: 'card-body' },
-        slate([v.semester ? `${v.semester}°` : 'Sin grupo', v.specialty ? specLabel(v.specialty) : null, `${v.teamSize} int.`]),
-        h('h3', { class: 'card-title', text: v.title }),
-        h('div', { class: 'card-meta' },
-          h('span', {}, icon('heart'), String(v.likes)),
-          h('span', {}, icon('comment'), String(v.commentsCount)),
-          h('span', { text: fmtDate(v.createdAt) }),
-        ),
-      ),
+        v.hidden ? h('span', { class: 'card-flag', text: 'Oculto' }) : null),
+      h('h3', { class: 'card-title', text: v.title }),
+      h('div', { class: 'card-foot' },
+        groupBadges(v),
+        h('div', { class: 'card-stats' },
+          h('span', { 'aria-label': plural(v.likes, 'me gusta', 'me gusta') }, icon('heart'), String(v.likes)),
+          h('span', { 'aria-label': plural(v.commentsCount, 'comentario', 'comentarios') }, icon('comment'), String(v.commentsCount)))),
     );
   }
 
   const grid = (videos) => h('div', { class: 'grid' }, videos.map(videoCard));
 
   function loading() {
-    render(wrap(h('div', { class: 'loading' }, h('span', { class: 'slate', text: 'Cargando' }))));
+    render(wrap(h('div', { class: 'skeleton', 'aria-label': 'Cargando' }, Array.from({ length: 6 }, () => h('div')))));
+  }
+
+  function emptyState(title, text, action) {
+    return h('div', { class: 'empty' }, icon('film'), h('h2', { class: 'title-md', text: title }), h('p', { text }), action ?? null);
   }
 
   function errorView(err) {
-    render(wrap(h('div', { class: 'empty' },
-      h('h1', { class: 'h2', text: 'Corte.' }),
-      h('p', { text: err.message || 'Algo salió mal.' }),
-      h('a', { href: '#/', class: 'btn', text: 'Volver al inicio' }))));
+    render(wrap(emptyState('No pudimos abrir esta página', err.message || 'Intenta de nuevo en un momento.',
+      h('a', { href: '#/', class: 'btn', text: 'Ir al inicio' }))));
   }
 
-  // ---------- Inicio (landing) ----------
+  // ---------- Inicio ----------
   async function homeView() {
     loading();
     const [videos, groups] = await Promise.all([Api.get('/api/videos'), Api.get('/api/videos/groups')]);
-    const today = new Date();
-    const date = `${pad(today.getDate())}.${pad(today.getMonth() + 1)}.${String(today.getFullYear()).slice(2)}`;
-
-    const clapper = h('div', { class: 'clapper', 'aria-hidden': 'true' },
-      h('div', { class: 'clapper-top' }),
-      h('div', { class: 'clapper-body' },
-        h('div', { class: 'clapper-row' },
-          h('div', { class: 'clapper-cell wide' }, h('span', { class: 'k', text: 'Producción' }), h('span', { class: 'v', text: 'Toma Uno' }))),
-        h('div', { class: 'clapper-row' },
-          h('div', { class: 'clapper-cell' }, h('span', { class: 'k', text: 'Semestres' }), h('span', { class: 'v', text: '1° – 6°' })),
-          h('div', { class: 'clapper-cell' }, h('span', { class: 'k', text: 'Especialidades' }), h('span', { class: 'v', text: '2' })),
-          h('div', { class: 'clapper-cell' }, h('span', { class: 'k', text: 'Cortos' }), h('span', { class: 'v', text: pad(groups.total) }))),
-        h('div', { class: 'clapper-row' },
-          h('div', { class: 'clapper-cell' }, h('span', { class: 'k', text: 'Escena' }), h('span', { class: 'v', text: 'Prepa' })),
-          h('div', { class: 'clapper-cell' }, h('span', { class: 'k', text: 'Toma' }), h('span', { class: 'v', text: '01' })),
-          h('div', { class: 'clapper-cell' }, h('span', { class: 'k', text: 'Fecha' }), h('span', { class: 'v', text: date }))),
-      ),
-    );
-
+    const latest = videos[0];
     const uploadHref = me() ? '#/subir' : '#/registro';
+    const count = (sem, esp) => groups.counts.find((c) => c.semester === sem && c.specialty === esp)?.count ?? 0;
+    const groupsWithShorts = groups.counts.filter((c) => c.count > 0).length;
+
+    const feature = latest
+      ? h('a', { href: `#/video/${latest.id}`, class: 'feature enter d2' },
+          h('div', { class: 'feature-frame' },
+            h('img', { src: latest.thumbnailUrl, alt: `Miniatura de ${latest.title}` }),
+            h('span', { class: 'feature-play' }, h('i', {}, icon('play')), 'Ver el estreno más reciente')),
+          h('div', { class: 'feature-info' },
+            h('h2', { class: 'title-sm', text: latest.title }),
+            groupBadges(latest)))
+      : h('div', { class: 'feature-empty enter d2' }, h('div', {}, icon('film'), h('p', { text: 'Aquí aparecerá el primer corto que se publique.' })));
 
     const hero = h('section', { class: 'hero' }, wrap(h('div', { class: 'hero-grid' },
-      h('div', {},
-        slate(['Cortometrajes de la prepa'], { rec: true }),
-        h('h1', { class: 'display' }, 'Cada grupo filma.', h('br'), h('em', { text: 'Aquí se estrena.' })),
-        h('p', { class: 'lead', text: 'Toma Uno reúne los cortometrajes que hacen los equipos de cada semestre y especialidad, para que toda la prepa pueda verlos, comentarlos y recordarlos.' }),
+      h('div', { class: 'enter' },
+        h('h1', { class: 'title-xl', text: 'Los cortometrajes de la prepa, en un solo lugar.' }),
+        h('p', { class: 'lead', text: 'Cada equipo sube su corto con los nombres de quienes lo hicieron. Tú lo encuentras por semestre y especialidad, lo ves y le dejas un comentario.' }),
         h('div', { class: 'hero-actions' },
-          h('a', { href: '#/cortos', class: 'btn primary' }, 'Ver los cortos', icon('arrow')),
-          h('a', { href: uploadHref, class: 'btn', text: 'Subir el corto de tu equipo' })),
-      ),
-      clapper,
+          h('a', { href: '#/cortos', class: 'btn' }, icon('play'), 'Ver los cortos'),
+          h('a', { href: uploadHref, class: 'btn secondary', text: 'Subir el corto de mi equipo' })),
+        h('div', { class: 'hero-stats' },
+          h('div', {}, h('strong', { text: String(groups.total) }), h('span', { text: groups.total === 1 ? 'corto publicado' : 'cortos publicados' })),
+          h('div', {}, h('strong', { text: `${groupsWithShorts}/12` }), h('span', { text: 'grupos con corto' })))),
+      feature)));
+
+    const tracks = h('section', { class: 'block tint' }, wrap(
+      h('div', { class: 'block-head' },
+        h('div', {}, h('h2', { class: 'title-lg', text: 'Encuentra el corto de tu grupo' }),
+          h('p', { class: 'muted', text: 'Seis semestres, dos especialidades. Elige el tuyo.' }))),
+      h('div', { class: 'tracks' }, SPECIALTIES.map((s) => h('div', { class: `track ${s.cls}` },
+        h('div', { class: 'track-head' },
+          h('h3', { class: 'title-md', text: s.label }),
+          h('a', { href: groupHref(null, s.key), text: 'Ver todos' })),
+        h('div', { class: 'sem-grid' }, SEMESTERS.map((sem) => {
+          const n = count(sem, s.key);
+          return h('a', { href: groupHref(sem, s.key), class: 'sem', 'aria-label': `${sem}° semestre de ${s.label}, ${plural(n, 'corto', 'cortos')}` },
+            h('strong', { text: `${sem}°` }), h('span', { text: n ? plural(n, 'corto', 'cortos') : 'Sin cortos' }));
+        }))))),
+    ));
+
+    const recent = h('section', { class: 'block' }, wrap(
+      h('div', { class: 'block-head' },
+        h('h2', { class: 'title-lg', text: 'Recién publicados' }),
+        videos.length > 4 ? h('a', { href: '#/cortos', class: 'btn ghost sm', text: 'Ver todos los cortos' }) : null),
+      videos.length ? grid(videos.slice(0, 4))
+        : emptyState('Todavía no hay cortos', 'Cuando un equipo publique el suyo, aparecerá aquí.', h('a', { href: uploadHref, class: 'btn', text: 'Subir el primero' })),
+    ));
+
+    const about = h('section', { class: 'block tint' }, wrap(h('div', { class: 'about' },
+      h('h2', { class: 'title-lg', text: 'Para qué existe Toma Uno' }),
+      h('div', {},
+        h('p', { text: 'Un cortometraje lleva semanas de guion, rodaje y edición. Casi siempre se proyecta una vez en clase y termina olvidado en una memoria USB.' }),
+        h('p', { text: 'Toma Uno es la sala permanente de esos cortos: cualquiera los puede ver, cada equipo recibe el crédito con su nombre y cada generación deja su trabajo para las que vienen.' })),
     )));
 
-    const purpose = h('section', { class: 'section' }, wrap(
-      h('div', { class: 'section-head' }, h('div', {}, slate(['Por qué existe']), h('h2', { class: 'h2', text: 'Un cine para la prepa' }))),
-      h('div', { class: 'cols' },
-        h('div', { class: 'col' }, h('span', { class: 'slate', text: '01' }), h('h3', { class: 'h3', text: 'Mostrar el trabajo de cada equipo' }),
-          h('p', { text: 'Un corto lleva guion, rodaje y edición. Merece algo mejor que quedarse en una memoria USB.' })),
-        h('div', { class: 'col' }, h('span', { class: 'slate', text: '02' }), h('h3', { class: 'h3', text: 'Ver lo que hacen otros grupos' }),
-          h('p', { text: 'Los cortos se ordenan por semestre y especialidad, para que conozcas lo que crean en Ejecutivo Bilingüe y en Computación.' })),
-        h('div', { class: 'col' }, h('span', { class: 'slate', text: '03' }), h('h3', { class: 'h3', text: 'Dejar un archivo de cada generación' }),
-          h('p', { text: 'Cada corto guarda quiénes lo hicieron y cuántos eran en el equipo, para que el crédito sea de todos.' })),
-      ),
+    const how = h('section', { class: 'block' }, wrap(
+      h('div', { class: 'block-head' }, h('h2', { class: 'title-lg', text: 'Cómo publicar el corto de tu equipo' })),
+      h('div', { class: 'steps' },
+        h('div', { class: 'step-card' }, h('h3', { class: 'title-sm', text: 'Crea la cuenta del equipo' }),
+          h('p', { text: 'Solo necesitas un correo y una contraseña. Con cualquier cuenta ya puedes comentar y dar me gusta.' })),
+        h('div', { class: 'step-card' }, h('h3', { class: 'title-sm', text: 'Pide que la activen' }),
+          h('p', { text: 'Un administrador activa la cuenta como Creador. Así solo publican los equipos de la prepa.' })),
+        h('div', { class: 'step-card' }, h('h3', { class: 'title-sm', text: 'Sube el corto' }),
+          h('p', { text: 'Elige semestre y especialidad, escribe cuántos son y sus nombres, y agrega el video con su miniatura.' }))),
     ));
 
-    const how = h('section', { class: 'section' }, wrap(
-      h('div', { class: 'section-head' }, h('div', {}, slate(['Cómo funciona']), h('h2', { class: 'h2', text: 'Tres tomas y listo' }))),
-      h('div', { class: 'cols' },
-        h('div', { class: 'col' }, h('span', { class: 'slate', text: 'Toma 01' }), h('h3', { class: 'h3', text: 'Crea la cuenta de tu equipo' }),
-          h('p', { text: 'Con un correo y una contraseña. Con cualquier cuenta ya puedes dar like y comentar.' })),
-        h('div', { class: 'col' }, h('span', { class: 'slate', text: 'Toma 02' }), h('h3', { class: 'h3', text: 'Pide que la activen' }),
-          h('p', { text: 'Un administrador convierte la cuenta en Creador. Así solo los equipos reales pueden publicar.' })),
-        h('div', { class: 'col' }, h('span', { class: 'slate', text: 'Toma 03' }), h('h3', { class: 'h3', text: 'Sube tu corto' }),
-          h('p', { text: 'Elige semestre y especialidad, escribe cuántos son y sus nombres, agrega el video y su miniatura.' })),
-      ),
-    ));
-
-    const latest = videos.slice(0, 4);
-    const premieres = h('section', { class: 'section' }, wrap(
-      h('div', { class: 'section-head' },
-        h('div', {}, slate(['Últimos estrenos']), h('h2', { class: 'h2', text: 'Recién subidos' })),
-        videos.length ? h('a', { href: '#/cortos', class: 'btn small' }, 'Ver todos', icon('arrow')) : null),
-      latest.length ? grid(latest)
-        : h('p', { class: 'muted', text: 'Todavía no hay cortos publicados. El primero puede ser el de tu equipo.' }),
-    ));
-
-    const count = (sem, esp) => groups.counts.find((c) => c.semester === sem && c.specialty === esp)?.count ?? 0;
-    const map = h('div', { class: 'groupmap' },
-      h('div', { class: 'gm-head', text: 'Semestre' }),
-      SPECIALTIES.map((s) => h('div', { class: 'gm-head', text: s.label })),
-      SEMESTERS.map((sem) => [
-        h('div', { class: 'gm-sem', text: `${sem}°` }),
-        SPECIALTIES.map((s) => {
-          const n = count(sem, s.key);
-          return h('a', { href: groupHref(sem, s.key), class: 'gm-cell', 'aria-label': `${sem}° semestre, ${s.label}: ${plural(n, 'corto', 'cortos')}` },
-            h('span', { class: 'gm-count' + (n ? ' has' : ''), text: n ? plural(n, 'corto', 'cortos') : '—' }),
-            h('span', { class: 'gm-arrow' }, icon('arrow')));
-        }),
-      ]),
-    );
-    const groupsSection = h('section', { class: 'section' }, wrap(
-      h('div', { class: 'section-head' }, h('div', {}, slate(['Grupos']), h('h2', { class: 'h2', text: 'Encuentra el corto de tu grupo' }))),
-      map,
-    ));
-
-    render(hero, purpose, how, premieres, groupsSection);
+    render(hero, tracks, recent, about, how);
   }
 
   // ---------- Catálogo ----------
   async function catalogView(query) {
     loading();
-    const sem = Number(query.get('sem')) || null;
-    const esp = SPECIALTIES.some((s) => s.key === query.get('esp')) ? query.get('esp') : null;
+    const sem = SEMESTERS.includes(Number(query.get('sem'))) ? Number(query.get('sem')) : null;
+    const esp = spec(query.get('esp'))?.key ?? null;
     const params = new URLSearchParams();
     if (sem) params.set('semester', sem);
     if (esp) params.set('specialty', esp);
     const videos = await Api.get(`/api/videos?${params}`);
 
-    const chip = (label, href, on) => h('a', { href, class: 'chip' + (on ? ' on' : ''), text: label });
-    const filters = h('div', { class: 'filters' },
-      h('div', { class: 'filter-row' }, h('span', { class: 'slate', text: 'Semestre' }),
-        h('div', { class: 'chips' }, chip('Todos', groupHref(null, esp), !sem), SEMESTERS.map((s) => chip(`${s}°`, groupHref(s, esp), sem === s)))),
-      h('div', { class: 'filter-row' }, h('span', { class: 'slate', text: 'Especialidad' }),
-        h('div', { class: 'chips' }, chip('Todas', groupHref(sem, null), !esp), SPECIALTIES.map((s) => chip(s.label, groupHref(sem, s.key), esp === s.key)))),
-    );
-    const search = h('input', { type: 'search', class: 'search', placeholder: 'Buscar por título o integrante', 'aria-label': 'Buscar cortos' });
+    const segLink = (label, href, on, dot) => h('a', { href, class: on ? 'on' : null },
+      dot ? h('span', { class: 'dot', style: `background:${dot}` }) : null, label);
+    const semSeg = h('nav', { class: 'segment', 'aria-label': 'Semestre' },
+      segLink('Todos', groupHref(null, esp), !sem), SEMESTERS.map((s) => segLink(`${s}°`, groupHref(s, esp), sem === s)));
+    const espSeg = h('nav', { class: 'segment', 'aria-label': 'Especialidad' },
+      segLink('Todas', groupHref(sem, null), !esp), SPECIALTIES.map((s) => segLink(s.label, groupHref(sem, s.key), esp === s.key, s.color)));
+    const search = h('input', { type: 'search', placeholder: 'Buscar por título o integrante', 'aria-label': 'Buscar cortos' });
     const results = h('div');
 
-    // Sin filtros: un bloque por grupo (semestre × especialidad) que tenga cortos.
     const paint = () => {
       const q = search.value.trim().toLowerCase();
       const list = videos.filter((v) => !q || [v.title, v.description, ...v.teamMembers].some((s) => s.toLowerCase().includes(q)));
       if (!list.length) {
-        results.replaceChildren(h('div', { class: 'empty' },
-          h('h2', { class: 'h2', text: q ? 'Sin resultados.' : 'Aún no hay cortos aquí.' }),
-          h('p', { text: q ? 'Prueba con otro título o nombre.' : 'Cuando un equipo de este grupo suba su corto, aparecerá en esta sección.' })));
+        results.replaceChildren(q
+          ? emptyState('Sin resultados', 'Prueba con otro título o con el nombre de alguien del equipo.')
+          : emptyState('Este grupo aún no tiene cortos', 'Cuando un equipo de este grupo publique el suyo, aparecerá aquí.'));
         return;
       }
       if (sem && esp) { results.replaceChildren(grid(list)); return; }
+      // Sin un grupo exacto: una sección por grupo que tenga cortos.
       const blocks = [];
       for (const s of SEMESTERS) {
         for (const sp of SPECIALTIES) {
           const items = list.filter((v) => v.semester === s && v.specialty === sp.key);
           if (!items.length) continue;
-          blocks.push(h('section', { class: 'group-block' },
-            h('div', { class: 'group-title' },
-              h('h2', { class: 'h2' }, h('a', { href: groupHref(s, sp.key), text: `${s}° · ${sp.label}` })),
-              slate([plural(items.length, 'corto', 'cortos')])),
+          blocks.push(h('section', { class: 'group-section' },
+            h('h2', { class: 'title-md' },
+              h('span', { class: `badge ${sp.cls}` }, h('span', { class: 'dot' }), sp.label),
+              h('a', { href: groupHref(s, sp.key), text: `${s}° semestre` }),
+              h('span', { class: 'count', text: plural(items.length, 'corto', 'cortos') })),
             grid(items)));
         }
       }
       const orphan = list.filter((v) => !v.semester);
       if (orphan.length) {
-        blocks.push(h('section', { class: 'group-block' },
-          h('div', { class: 'group-title' }, h('h2', { class: 'h2', text: 'Sin grupo asignado' }), slate(['Edítalos para asignarles grupo'])),
+        blocks.push(h('section', { class: 'group-section' },
+          h('h2', { class: 'title-md' }, 'Sin grupo asignado', h('span', { class: 'count', text: 'Edítalos para elegir su grupo' })),
           grid(orphan)));
       }
       results.replaceChildren(...blocks);
@@ -305,31 +297,32 @@
     search.addEventListener('input', paint);
     paint();
 
-    const title = sem || esp
-      ? [sem ? `${sem}° semestre` : null, esp ? specLabel(esp) : null].filter(Boolean).join(' · ')
-      : 'Todos los cortos';
+    const s = spec(esp);
+    const title = sem && s ? `${sem}° semestre de ${s.label}` : sem ? `${sem}° semestre` : s ? s.label : 'Todos los cortos';
 
     render(wrap(
       h('div', { class: 'page-head' },
-        slate(['Catálogo', plural(videos.length, 'corto', 'cortos')]),
-        h('h1', { class: 'h1', text: title })),
-      filters,
-      h('div', { style: 'margin-bottom:2rem' }, search),
+        h('h1', { class: 'title-lg', text: title }),
+        h('p', { class: 'muted', text: plural(videos.length, 'corto', 'cortos') })),
+      h('div', { class: 'toolbar' }, semSeg, h('div', { class: 'search-box' }, icon('search'), search)),
+      h('div', { class: 'toolbar' }, espSeg),
       results,
+      h('div', { style: 'height:3rem' }),
     ));
   }
 
-  // ---------- Página de video ----------
+  // ---------- Página del corto ----------
   async function videoView(id) {
     loading();
     const [video, comments] = await Promise.all([Api.get(`/api/videos/${id}`), Api.get(`/api/videos/${id}/comments`)]);
     const user = me();
     const canManage = user && (user.role === 'admin' || user.id === video.userId);
 
-    const likeBtn = h('button', { class: 'textbtn', 'aria-label': 'Me gusta' });
+    const likeBtn = h('button', { class: 'pill-btn', 'aria-pressed': String(video.liked) });
     const paintLike = (s) => {
-      likeBtn.replaceChildren(icon(s.liked ? 'heartFill' : 'heart'), plural(s.likes, 'me gusta', 'me gusta'));
+      likeBtn.replaceChildren(icon('heart'), s.likes === 1 ? '1 me gusta' : `${s.likes} me gusta`);
       likeBtn.classList.toggle('on', s.liked);
+      likeBtn.setAttribute('aria-pressed', String(s.liked));
     };
     paintLike(video);
     likeBtn.addEventListener('click', async () => {
@@ -338,23 +331,21 @@
     });
 
     const reportSlot = h('div');
-    const actions = h('div', { class: 'watch-actions' }, likeBtn,
-      h('span', { class: 'textbtn', style: 'cursor:default' }, icon('comment'), plural(video.commentsCount, 'comentario', 'comentarios')),
-      h('span', { class: 'spacer' }));
+    const actions = h('div', { class: 'watch-actions' }, likeBtn);
     if (user && user.id !== video.userId) {
       actions.append(h('button', {
-        class: 'textbtn', onclick: () => {
-          const reason = h('input', { class: 'input', placeholder: '¿Por qué es inapropiado?', maxlength: 300 });
-          const form = h('form', { class: 'inline-form' }, reason,
+        class: 'pill-btn', onclick: () => {
+          const reason = h('input', { class: 'input', placeholder: 'Cuéntanos qué tiene de inapropiado', maxlength: 300, 'aria-label': 'Motivo del reporte' });
+          const form = h('form', { class: 'composer' }, reason,
             h('div', { class: 'row' },
-              h('button', { class: 'btn small danger', type: 'submit', text: 'Enviar reporte' }),
-              h('button', { class: 'btn small', type: 'button', text: 'Cancelar', onclick: () => reportSlot.replaceChildren() })));
+              h('button', { class: 'btn ghost sm', type: 'button', text: 'Cancelar', onclick: () => reportSlot.replaceChildren() }),
+              h('button', { class: 'btn sm', type: 'submit', text: 'Enviar reporte' })));
           form.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
               const r = await Api.post(`/api/videos/${id}/report`, { reason: reason.value });
               reportSlot.replaceChildren();
-              toast(r.hidden ? 'Reporte enviado. El corto quedó oculto hasta que un admin lo revise.' : 'Reporte enviado. Gracias.');
+              toast(r.hidden ? 'Reporte enviado. El corto queda oculto hasta que un admin lo revise.' : 'Reporte enviado');
             } catch (err) { toast(err.message, true); }
           });
           reportSlot.replaceChildren(form);
@@ -364,64 +355,68 @@
     }
     if (canManage) {
       actions.append(
-        h('a', { href: `#/editar/${id}`, class: 'textbtn', style: 'text-decoration:none' }, icon('edit'), 'Editar'),
+        h('a', { href: `#/editar/${id}`, class: 'pill-btn' }, icon('edit'), 'Editar'),
         h('button', {
-          class: 'textbtn', onclick: async () => {
+          class: 'pill-btn', onclick: async () => {
             if (!confirm('¿Eliminar este corto? No se puede deshacer.')) return;
             try { await Api.del(`/api/videos/${id}`); toast('Corto eliminado'); go('#/cortos'); } catch (e) { toast(e.message, true); }
           },
-        }, icon('trash'), 'Eliminar'),
-      );
+        }, icon('trash'), 'Eliminar'));
     }
 
     const commentsBox = h('div');
+    const commentsTitle = h('h2', { class: 'title-md', style: 'margin-bottom:.75rem' });
     const reload = async () => paintComments(await Api.get(`/api/videos/${id}/comments`));
-    const paintComments = (list) => commentsBox.replaceChildren(...(list.length
-      ? list.map((c) => commentNode(c, video, reload))
-      : [h('p', { class: 'muted small', text: 'Nadie ha comentado todavía.' })]));
+    const paintComments = (list) => {
+      const total = list.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0);
+      commentsTitle.textContent = total ? `${plural(total, 'comentario', 'comentarios')}` : 'Comentarios';
+      commentsBox.replaceChildren(...(list.length
+        ? list.map((c) => commentNode(c, video, reload))
+        : [h('p', { class: 'muted', text: 'Nadie ha comentado todavía.' })]));
+    };
     paintComments(comments);
 
     const commentForm = user
-      ? commentInput('Escribe un comentario', 'Comentar', async (text) => {
+      ? composer('Escribe un comentario', 'Comentar', async (text) => {
           await Api.post(`/api/videos/${id}/comments`, { text });
           await reload();
         })
-      : h('p', { class: 'muted small' }, h('a', { href: '#/entrar', text: 'Entra' }), ' o ', h('a', { href: '#/registro', text: 'crea una cuenta' }), ' para comentar y dar me gusta.');
+      : h('p', { class: 'muted' }, h('a', { href: '#/entrar', text: 'Entra' }), ' o ', h('a', { href: '#/registro', text: 'crea una cuenta' }), ' para comentar.');
 
+    const s = spec(video.specialty);
     render(wrap(
-      h('a', { href: video.semester ? groupHref(video.semester, video.specialty) : '#/cortos', class: 'back' }, icon('back'), video.semester ? groupLabel(video) : 'Todos los cortos'),
+      h('a', { href: video.semester ? groupHref(video.semester, video.specialty) : '#/cortos', class: 'back' }, icon('back'),
+        video.semester ? `${video.semester}° semestre de ${s?.label ?? ''}` : 'Todos los cortos'),
       h('video', { class: 'player', src: video.videoUrl, poster: video.thumbnailUrl, controls: true, preload: 'metadata', playsinline: true }),
       video.hidden ? h('div', { class: 'notice', text: 'Este corto está oculto por reportes. Solo lo ven su equipo y los administradores.' }) : null,
       h('div', { class: 'watch' },
         h('div', {},
-          slate([video.semester ? `${video.semester}° semestre` : 'Sin grupo', video.specialty ? specLabel(video.specialty) : null, fmtDate(video.createdAt)], { rec: true }),
-          h('h1', { class: 'h1', text: video.title }),
-          h('p', { class: 'muted small', style: 'margin-top:.6rem', text: `Publicado por ${video.author?.name ?? 'un equipo'}` }),
+          groupBadges(video),
+          h('h1', { class: 'title-lg', text: video.title }),
+          h('p', { class: 'muted small', text: `Publicado el ${fmtDate(video.createdAt)} por ${video.author?.name ?? 'un equipo'}` }),
           actions,
           reportSlot,
           video.description ? h('p', { class: 'description', text: video.description }) : null,
-          h('div', { class: 'comments-head' }, h('h2', { class: 'h2', text: 'Comentarios' })),
+          commentsTitle,
           commentForm,
-          commentsBox,
-        ),
+          commentsBox),
         h('aside', {},
           h('div', { class: 'team' },
-            slate(['Equipo']),
-            h('div', { class: 'team-count' }, h('span', { class: 'n', text: String(video.teamSize) }), h('span', { class: 'muted', text: video.teamSize === 1 ? 'integrante' : 'integrantes' })),
-            h('ol', {}, video.teamMembers.map((m) => h('li', { text: m }))),
-            video.semester ? h('p', { class: 'team-group small' }, 'Grupo: ', h('a', { href: groupHref(video.semester, video.specialty), text: groupLabel(video) })) : null,
-          ),
-        ),
-      ),
+            h('div', { class: 'team-head' },
+              h('span', { class: 'title-sm', text: 'Equipo' }),
+              h('span', {}, h('strong', { text: String(video.teamSize) }), h('span', { class: 'muted', text: video.teamSize === 1 ? ' integrante' : ' integrantes' }))),
+            h('ul', {}, video.teamMembers.map((m) => h('li', {}, avatar(m, true), h('span', { text: m })))),
+            video.semester ? h('div', { class: 'team-foot' },
+              h('a', { href: groupHref(video.semester, video.specialty), class: 'btn secondary sm', text: 'Ver más cortos de este grupo' })) : null))),
     ));
   }
 
-  function commentInput(placeholder, label, onSubmit, initial = '', onCancel) {
-    const textarea = h('textarea', { class: 'input', placeholder, maxlength: 1000, required: true, rows: 2 });
+  function composer(placeholder, label, onSubmit, initial = '', onCancel) {
+    const textarea = h('textarea', { class: 'input', placeholder, maxlength: 1000, required: true, rows: 2, 'aria-label': placeholder });
     textarea.value = initial;
-    const btn = h('button', { class: 'btn small', type: 'submit', text: label });
-    const form = h('form', { class: 'inline-form' }, textarea,
-      h('div', { class: 'row' }, btn, onCancel ? h('button', { class: 'btn small', type: 'button', text: 'Cancelar', onclick: onCancel }) : null));
+    const btn = h('button', { class: 'btn sm', type: 'submit', text: label });
+    const form = h('form', { class: 'composer' }, textarea,
+      h('div', { class: 'row' }, onCancel ? h('button', { class: 'btn ghost sm', type: 'button', text: 'Cancelar', onclick: onCancel }) : null, btn));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = textarea.value.trim();
@@ -435,8 +430,8 @@
 
   function commentNode(c, video, reload, isReply = false) {
     const user = me();
-    const like = h('button', { class: 'textbtn' });
-    const paintLike = (s) => { like.replaceChildren(icon(s.liked ? 'heartFill' : 'heart'), String(s.likes)); like.classList.toggle('on', s.liked); };
+    const like = h('button', { class: 'link-btn likes' });
+    const paintLike = (s) => { like.replaceChildren(icon('heart'), String(s.likes)); like.classList.toggle('on', s.liked); };
     paintLike(c);
     like.addEventListener('click', async () => {
       if (!requireLogin()) return;
@@ -448,8 +443,8 @@
     const tools = h('div', { class: 'comment-tools' }, like);
     if (user) {
       tools.append(h('button', {
-        class: 'textbtn', text: 'Responder', onclick: () => slot.replaceChildren(
-          commentInput(`Responder a ${c.author?.name ?? 'usuario'}`, 'Responder', async (t) => {
+        class: 'link-btn', text: 'Responder', onclick: () => slot.replaceChildren(
+          composer(`Responder a ${c.author?.name ?? 'este comentario'}`, 'Responder', async (t) => {
             await Api.post(`/api/comments/${c.id}/replies`, { text: t });
             await reload();
           }, '', close)),
@@ -457,8 +452,8 @@
     }
     if (user && user.id === c.userId) {
       tools.append(h('button', {
-        class: 'textbtn', text: 'Editar', onclick: () => slot.replaceChildren(
-          commentInput('Editar comentario', 'Guardar', async (t) => {
+        class: 'link-btn', text: 'Editar', onclick: () => slot.replaceChildren(
+          composer('Edita tu comentario', 'Guardar', async (t) => {
             await Api.patch(`/api/comments/${c.id}`, { text: t });
             await reload();
           }, c.text, close)),
@@ -466,38 +461,64 @@
     }
     if (user && (user.id === c.userId || user.role === 'admin' || user.id === video.userId)) {
       tools.append(h('button', {
-        class: 'textbtn', text: 'Eliminar', onclick: async () => {
+        class: 'link-btn', text: 'Eliminar', onclick: async () => {
           if (!confirm('¿Eliminar este comentario?')) return;
           try { await Api.del(`/api/comments/${c.id}`); await reload(); } catch (e) { toast(e.message, true); }
         },
       }));
     }
 
+    const name = c.author?.name ?? 'Usuario eliminado';
     return h('div', { class: 'comment' },
-      h('div', { class: 'comment-head' },
-        h('span', { class: 'comment-author', text: c.author?.name ?? 'Usuario eliminado' }),
-        h('span', { class: 'slate', text: fmtDate(c.createdAt) + (c.updatedAt !== c.createdAt ? ' · editado' : '') })),
-      h('p', { class: 'comment-text', text: c.text }),
-      tools, slot,
-      !isReply && c.replies?.length ? h('div', { class: 'replies' }, c.replies.map((r) => commentNode(r, video, reload, true))) : null,
-    );
+      avatar(name),
+      h('div', {},
+        h('div', { class: 'comment-head' },
+          h('strong', { text: name }),
+          h('span', { text: fmtDate(c.createdAt) + (c.updatedAt !== c.createdAt ? ' (editado)' : '') })),
+        h('p', { class: 'comment-text', text: c.text }),
+        tools, slot,
+        !isReply && c.replies?.length ? h('div', { class: 'replies' }, c.replies.map((r) => commentNode(r, video, reload, true))) : null));
   }
 
   // ---------- Subir / editar ----------
-  function segmented(name, options, selected) {
-    return h('div', { class: 'segmented', role: 'radiogroup' }, options.map((o) =>
-      h('label', {},
+  function choices(name, options, selected, label) {
+    return h('div', { class: 'choices', role: 'radiogroup', 'aria-label': label }, options.map((o) =>
+      h('label', { class: 'choice' },
         h('input', { type: 'radio', name, value: String(o.value), checked: String(selected) === String(o.value), required: true }),
-        h('span', { text: o.label }))));
+        h('span', {}, o.dot ? h('span', { class: 'dot', style: `background:${o.dot}` }) : null, o.label))));
+  }
+
+  function dropZone({ name, accept, required, title, hint, iconName, thumb, preview }) {
+    // Sin "required" nativo: el input está oculto dentro de la zona, así que validamos a mano con mensajes claros.
+    const input = h('input', { type: 'file', name, accept, 'aria-label': title, 'aria-required': String(!!required) });
+    const zone = h('label', { class: 'drop' + (thumb ? ' thumb' : '') });
+    const paintEmpty = () => zone.replaceChildren(input,
+      h('div', { class: 'drop-empty' }, icon(iconName), h('strong', { text: title }), h('span', { class: 'hint', text: hint })));
+    const paintFile = (file) => {
+      zone.classList.add('filled');
+      if (thumb) {
+        zone.replaceChildren(input, h('img', { src: URL.createObjectURL(file), alt: 'Vista previa de la miniatura' }), h('span', { class: 'change', text: 'Cambiar' }));
+      } else {
+        zone.replaceChildren(input, h('div', { class: 'drop-empty' }, icon('film'),
+          h('span', { class: 'file-name', text: file.name }),
+          h('span', { class: 'hint', text: `${(file.size / 1024 / 1024).toFixed(1)} MB · toca para cambiarlo` })));
+      }
+    };
+    if (preview) {
+      zone.classList.add('filled');
+      zone.replaceChildren(input, h('img', { src: preview, alt: 'Miniatura actual' }), h('span', { class: 'change', text: 'Cambiar' }));
+    } else paintEmpty();
+    input.addEventListener('change', () => (input.files[0] ? paintFile(input.files[0]) : paintEmpty()));
+    ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, () => zone.classList.add('over')));
+    ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove('over')));
+    return { zone, input };
   }
 
   async function uploadView(editId) {
     if (!requireLogin()) return;
     if (!isRole('creator', 'admin')) {
-      render(wrap(h('div', { class: 'empty' },
-        slate(['Toma 02 pendiente'], { rec: true }),
-        h('h1', { class: 'h1', style: 'margin:.75rem 0', text: 'Tu cuenta aún no puede subir cortos.' }),
-        h('p', { text: 'Pide a un administrador que active la cuenta de tu equipo como Creador. Mientras tanto puedes ver y comentar los cortos.' }),
+      render(wrap(emptyState('Tu cuenta todavía no puede publicar',
+        'Pide a un administrador que active la cuenta de tu equipo como Creador. Mientras tanto puedes ver y comentar los cortos.',
         h('a', { href: '#/cortos', class: 'btn', text: 'Ver los cortos' }))));
       return;
     }
@@ -505,36 +526,29 @@
     let video = null;
     if (editId) { loading(); video = await Api.get(`/api/videos/${editId}`); }
 
-    const title = h('input', { class: 'input', name: 'title', required: true, minlength: 3, maxlength: 100, placeholder: 'El último examen' });
-    const description = h('textarea', { class: 'input', name: 'description', maxlength: 2000, placeholder: 'De qué trata, en dos o tres líneas (opcional)' });
-    const semesterPicker = segmented('semester', SEMESTERS.map((s) => ({ value: s, label: `${s}°` })), video?.semester);
-    const specialtyPicker = segmented('specialty', SPECIALTIES.map((s) => ({ value: s.key, label: s.label })), video?.specialty);
+    const title = h('input', { class: 'input', name: 'title', required: true, minlength: 3, maxlength: 100, placeholder: 'Ej. El último examen' });
+    const description = h('textarea', { class: 'input', name: 'description', maxlength: 2000, placeholder: 'De qué trata, en dos o tres líneas' });
     const teamSize = h('input', { type: 'number', name: 'teamSize', min: 1, max: MAX_TEAM, step: 1, required: true, inputmode: 'numeric', 'aria-label': 'Número de integrantes' });
     const members = h('div', { class: 'members' });
-    const videoFile = h('input', { class: 'input', type: 'file', name: 'video', accept: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov', required: !video });
-    const thumbFile = h('input', { class: 'input', type: 'file', name: 'thumbnail', accept: 'image/jpeg,image/png,image/webp', required: !video });
-    const preview = h('img', { class: 'thumb-preview', alt: 'Vista previa de la miniatura', hidden: true });
+    const videoDrop = video ? null : dropZone({ name: 'video', accept: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov', required: true, title: 'Elige el video', hint: 'MP4, WEBM o MOV de hasta 500 MB', iconName: 'upload' });
+    const thumbDrop = dropZone({ name: 'thumbnail', accept: 'image/jpeg,image/png,image/webp', required: !video, title: 'Elige la miniatura', hint: 'Imagen horizontal JPG, PNG o WEBP de hasta 5 MB', iconName: 'image', thumb: true, preview: video?.thumbnailUrl });
     const bar = h('div');
     const progress = h('div', { class: 'progress', hidden: true }, bar);
     const error = h('p', { class: 'form-error', role: 'alert' });
-    const submit = h('button', { class: 'btn primary', type: 'submit', text: video ? 'Guardar cambios' : 'Publicar corto' });
+    const submit = h('button', { class: 'btn', type: 'submit', text: video ? 'Guardar cambios' : 'Publicar corto' });
 
     teamSize.value = video ? video.teamSize : 1;
-    if (video) {
-      title.value = video.title;
-      description.value = video.description;
-      preview.src = video.thumbnailUrl;
-      preview.hidden = false;
-    }
+    if (video) { title.value = video.title; description.value = video.description; }
 
-    // Un campo de nombre por integrante; conserva lo ya escrito al cambiar el número.
+    // Un campo por integrante; conserva lo ya escrito al cambiar el número.
     const syncMembers = (initial) => {
       const n = Math.min(Math.max(parseInt(teamSize.value, 10) || 0, 0), MAX_TEAM);
       const current = initial || [...members.querySelectorAll('input')].map((i) => i.value);
       members.replaceChildren(...Array.from({ length: n }, (_, i) => {
-        const input = h('input', { class: 'input', required: true, minlength: 2, maxlength: 60, placeholder: `Nombre completo`, 'aria-label': `Integrante ${i + 1}` });
+        const input = h('input', { class: 'input', required: true, minlength: 2, maxlength: 60, placeholder: `Integrante ${i + 1}`, 'aria-label': `Nombre del integrante ${i + 1}` });
         input.value = current[i] ?? '';
-        return h('div', { class: 'member' }, h('span', { text: pad(i + 1) }), input);
+        const badge = h('span', { class: 'avatar sm', style: 'background:var(--surface-2);color:var(--muted)', text: String(i + 1) });
+        return h('div', { class: 'member' }, badge, input);
       }));
     };
     const bump = (d) => {
@@ -544,39 +558,32 @@
     teamSize.addEventListener('input', () => syncMembers());
     syncMembers(video?.teamMembers);
 
-    thumbFile.addEventListener('change', () => {
-      const f = thumbFile.files[0];
-      if (f) { preview.src = URL.createObjectURL(f); preview.hidden = false; }
-    });
+    const section = (heading, sub, ...content) => h('section', { class: 'form-section' },
+      h('h2', {}, heading, sub ? h('small', { text: sub }) : null), ...content);
 
-    const step = (n, label, ...fields) => h('section', { class: 'step' },
-      h('div', { class: 'step-label' }, h('span', { class: 'slate', text: `Paso ${pad(n)}` }), h('h2', { class: 'h3', text: label })),
-      h('div', { class: 'step-fields' }, ...fields));
-    const field = (label, hint, control) => h('div', { class: 'field' },
-      h('span', { text: label }), hint ? h('span', { class: 'hint', text: hint }) : null, control);
-
-    const form = h('form', {},
-      step(1, 'El corto',
-        h('label', { class: 'field' }, h('span', { text: 'Título' }), title),
-        h('label', { class: 'field' }, h('span', { text: 'Descripción' }), description)),
-      step(2, 'El grupo',
-        field('Semestre', null, semesterPicker),
-        field('Especialidad', null, specialtyPicker)),
-      step(3, 'El equipo',
-        field('Número de integrantes', `Cuántas personas hicieron el corto (1 a ${MAX_TEAM}).`,
-          h('div', { class: 'stepper' },
-            h('button', { type: 'button', text: '−', 'aria-label': 'Quitar integrante', onclick: () => bump(-1) }),
+    const form = h('form', { novalidate: false },
+      section('Sobre el corto', null,
+        h('label', { class: 'field' }, h('span', { class: 'label', text: 'Título' }), title),
+        h('label', { class: 'field' }, h('span', { class: 'label', text: 'Descripción (opcional)' }), description)),
+      section('Grupo', 'Así lo encontrarán en el catálogo.',
+        h('div', { class: 'field' }, h('span', { class: 'label', text: 'Semestre' }),
+          choices('semester', SEMESTERS.map((s) => ({ value: s, label: `${s}°` })), video?.semester, 'Semestre')),
+        h('div', { class: 'field' }, h('span', { class: 'label', text: 'Especialidad' }),
+          choices('specialty', SPECIALTIES.map((s) => ({ value: s.key, label: s.label, dot: s.color })), video?.specialty, 'Especialidad'))),
+      section('Equipo', 'Cada integrante aparece con su nombre en la página del corto.',
+        h('div', { class: 'field' }, h('span', { class: 'label', text: 'Número de integrantes' }),
+          h('div', { class: 'counter' },
+            h('button', { type: 'button', text: '−', 'aria-label': 'Quitar un integrante', onclick: () => bump(-1) }),
             teamSize,
-            h('button', { type: 'button', text: '+', 'aria-label': 'Agregar integrante', onclick: () => bump(1) }))),
-        field('Nombres de los integrantes', null, members)),
-      step(4, 'Los archivos',
-        video ? null : h('label', { class: 'field' }, h('span', { text: 'Video' }), h('span', { class: 'hint', text: 'MP4, WEBM o MOV. Máximo 500 MB.' }), videoFile),
-        h('label', { class: 'field' }, h('span', { text: video ? 'Cambiar miniatura (opcional)' : 'Miniatura' }),
-          h('span', { class: 'hint', text: 'La imagen que verán antes de reproducir. JPG, PNG o WEBP, máximo 5 MB, de preferencia horizontal (1280 × 720).' }), thumbFile),
-        preview),
-      h('div', { class: 'form-actions' }, submit, h('a', { href: video ? `#/video/${video.id}` : '#/cortos', class: 'textbtn', text: 'Cancelar' })),
+            h('button', { type: 'button', text: '+', 'aria-label': 'Agregar un integrante', onclick: () => bump(1) }))),
+        h('div', { class: 'field' }, h('span', { class: 'label', text: 'Nombres' }), members)),
+      section('Archivos', video ? 'El video no se puede reemplazar; sí puedes cambiar la miniatura.' : 'La miniatura es la imagen que se ve antes de reproducir.',
+        h('div', { class: 'files' }, videoDrop?.zone ?? null, thumbDrop.zone)),
       progress,
       error,
+      h('div', { class: 'form-actions' },
+        submit,
+        h('a', { href: video ? `#/video/${video.id}` : '#/cortos', class: 'btn ghost', text: 'Cancelar' })),
     );
 
     form.addEventListener('submit', async (e) => {
@@ -586,10 +593,14 @@
       const esp = form.querySelector('input[name=specialty]:checked')?.value;
       const names = [...members.querySelectorAll('input')].map((i) => i.value.trim());
       const size = parseInt(teamSize.value, 10);
+      const thumbFile = thumbDrop.input.files[0];
+      const videoFile = videoDrop?.input.files[0];
       if (!sem || !esp) { error.textContent = 'Elige el semestre y la especialidad del grupo.'; return; }
-      if (!size || names.length !== size) { error.textContent = 'Indica cuántos integrantes son y el nombre de cada uno.'; return; }
-      if (thumbFile.files[0] && thumbFile.files[0].size > 5 * 1024 * 1024) { error.textContent = 'La miniatura pesa más de 5 MB.'; return; }
-      if (videoFile.files[0] && videoFile.files[0].size > 500 * 1024 * 1024) { error.textContent = 'El video pesa más de 500 MB.'; return; }
+      if (!size || names.length !== size || names.some((n) => n.length < 2)) { error.textContent = 'Escribe el nombre de cada integrante.'; return; }
+      if (!video && !videoFile) { error.textContent = 'Elige el archivo de video.'; return; }
+      if (!video && !thumbFile) { error.textContent = 'Elige una miniatura para el corto.'; return; }
+      if (thumbFile && thumbFile.size > 5 * 1024 * 1024) { error.textContent = 'La miniatura pesa más de 5 MB.'; return; }
+      if (videoFile && videoFile.size > 500 * 1024 * 1024) { error.textContent = 'El video pesa más de 500 MB.'; return; }
 
       const fd = new FormData();
       fd.append('title', title.value.trim());
@@ -598,8 +609,8 @@
       fd.append('specialty', esp);
       fd.append('teamSize', String(size));
       fd.append('teamMembers', JSON.stringify(names));
-      if (!video) fd.append('video', videoFile.files[0]);
-      if (thumbFile.files[0]) fd.append('thumbnail', thumbFile.files[0]);
+      if (videoFile) fd.append('video', videoFile);
+      if (thumbFile) fd.append('thumbnail', thumbFile);
 
       submit.disabled = true;
       progress.hidden = false;
@@ -618,8 +629,8 @@
 
     render(wrap(h('div', { class: 'form-page' },
       h('div', { class: 'page-head' },
-        slate([video ? 'Editar' : 'Nuevo corto'], { rec: true }),
-        h('h1', { class: 'h1', text: video ? video.title : 'Sube el corto de tu equipo' })),
+        h('h1', { class: 'title-lg', text: video ? 'Editar corto' : 'Publicar un corto' }),
+        h('p', { class: 'muted', text: video ? video.title : 'Llena los cuatro apartados y listo.' })),
       form)));
   }
 
@@ -628,10 +639,10 @@
     loading();
     const videos = await Api.get('/api/videos?mine=1');
     render(wrap(
-      h('div', { class: 'page-head section-head' },
-        h('div', {}, slate([plural(videos.length, 'corto', 'cortos')]), h('h1', { class: 'h1', text: 'Mis cortos' })),
-        h('a', { href: '#/subir', class: 'btn primary', text: 'Subir corto' })),
-      videos.length ? grid(videos) : h('div', { class: 'empty' }, h('p', { text: 'Todavía no has subido ningún corto.' })),
+      h('div', { class: 'page-head block-head', style: 'margin-bottom:0' },
+        h('div', {}, h('h1', { class: 'title-lg', text: 'Mis cortos' }), h('p', { class: 'muted', text: plural(videos.length, 'corto publicado', 'cortos publicados') })),
+        h('a', { href: '#/subir', class: 'btn' }, icon('upload'), 'Subir corto')),
+      videos.length ? grid(videos) : emptyState('Aún no publicas ningún corto', 'Cuando subas el de tu equipo lo verás aquí.'),
       h('div', { style: 'height:3rem' }),
     ));
   }
@@ -643,17 +654,18 @@
     const email = h('input', { class: 'input', type: 'email', name: 'email', required: true, autocomplete: 'email' });
     const password = h('input', { class: 'input', type: 'password', name: 'password', required: true, minlength: isRegister ? 8 : 1, autocomplete: isRegister ? 'new-password' : 'current-password' });
     const error = h('p', { class: 'form-error', role: 'alert' });
-    const submit = h('button', { class: 'btn primary', type: 'submit', text: isRegister ? 'Crear cuenta' : 'Entrar' });
+    const submit = h('button', { class: 'btn', type: 'submit', text: isRegister ? 'Crear cuenta' : 'Entrar' });
 
     const form = h('form', {},
-      isRegister ? h('label', { class: 'field' }, h('span', { text: 'Nombre del equipo o tu nombre' }), name) : null,
-      h('label', { class: 'field' }, h('span', { text: 'Correo' }), email),
-      h('label', { class: 'field' }, h('span', { text: 'Contraseña' }), isRegister ? h('span', { class: 'hint', text: 'Mínimo 8 caracteres.' }) : null, password),
+      isRegister ? h('label', { class: 'field' }, h('span', { class: 'label', text: 'Nombre del equipo' }), name) : null,
+      h('label', { class: 'field' }, h('span', { class: 'label', text: 'Correo' }), email),
+      h('label', { class: 'field' }, h('span', { class: 'label', text: 'Contraseña' }), password,
+        isRegister ? h('span', { class: 'hint', text: 'Mínimo 8 caracteres.' }) : null),
       error,
       submit,
       h('p', { class: 'switch' }, isRegister
         ? ['¿Ya tienes cuenta? ', h('a', { href: '#/entrar', text: 'Entra' })]
-        : ['¿Primera vez? ', h('a', { href: '#/registro', text: 'Crea una cuenta' })]),
+        : ['¿Primera vez aquí? ', h('a', { href: '#/registro', text: 'Crea una cuenta' })]),
     );
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -673,9 +685,10 @@
     });
 
     render(wrap(h('div', { class: 'auth' },
-      slate([isRegister ? 'Toma 01' : 'Bienvenido de vuelta'], { rec: true }),
-      h('h1', { class: 'h1', style: 'margin-top:.75rem', text: isRegister ? 'Crea tu cuenta' : 'Entrar' }),
-      isRegister ? h('p', { class: 'muted', style: 'margin-top:.75rem', text: 'Con tu cuenta puedes comentar y dar me gusta. Para subir el corto de tu equipo, un admin la activará como Creador.' }) : null,
+      h('h1', { class: 'title-lg', text: isRegister ? 'Crea tu cuenta' : 'Entra a Toma Uno' }),
+      h('p', { class: 'muted', text: isRegister
+        ? 'Podrás comentar y dar me gusta. Para publicar el corto de tu equipo, un administrador activará la cuenta.'
+        : 'Con tu correo y contraseña.' }),
       form)));
   }
 
@@ -684,7 +697,7 @@
     if (!requireLogin()) return;
     if (!isRole('admin')) { errorView(new Error('Esta sección es solo para administradores.')); return; }
     loading();
-    const [users, reports] = await Promise.all([Api.get('/api/users'), Api.get('/api/reports')]);
+    const [users, reports, groups] = await Promise.all([Api.get('/api/users'), Api.get('/api/reports'), Api.get('/api/videos/groups')]);
     const refresh = () => adminView().catch(errorView);
     const act = (fn, msg) => async () => {
       try { await fn(); toast(msg); refresh(); } catch (e) { toast(e.message, true); }
@@ -696,49 +709,52 @@
         ['user', 'creator', 'admin'].map((r) => h('option', { value: r, selected: u.role === r, text: ROLE_LABEL[r] })));
       role.addEventListener('change', act(() => Api.patch(`/api/users/${u.id}`, { role: role.value }), 'Rol actualizado'));
       return h('tr', {},
-        h('td', {}, h('strong', { text: u.name }), u.suspended ? h('span', { class: 'tag off', text: 'Suspendida' }) : null),
-        h('td', { class: 'muted', text: u.email }),
+        h('td', {}, h('div', { class: 'who' }, avatar(u.name, true),
+          h('div', {}, h('strong', { text: u.name }), u.suspended ? h('span', { class: 'state', text: 'Suspendida' }) : null,
+            h('div', { class: 'muted small', text: u.email })))),
         h('td', {}, role),
         h('td', { class: 'muted', text: fmtDate(u.createdAt) }),
-        h('td', {}, isMe ? h('span', { class: 'slate', text: 'Tú' }) : h('div', { style: 'display:flex;gap:.4rem' },
-          h('button', { class: 'btn small', text: u.suspended ? 'Reactivar' : 'Suspender', onclick: act(() => Api.patch(`/api/users/${u.id}/suspend`), u.suspended ? 'Cuenta reactivada' : 'Cuenta suspendida') }),
+        h('td', {}, isMe ? h('span', { class: 'muted small', text: 'Tu cuenta' }) : h('div', { class: 'row-actions' },
+          h('button', { class: 'btn ghost sm', text: u.suspended ? 'Reactivar' : 'Suspender', onclick: act(() => Api.patch(`/api/users/${u.id}/suspend`), u.suspended ? 'Cuenta reactivada' : 'Cuenta suspendida') }),
           h('button', {
-            class: 'btn small danger', text: 'Eliminar', onclick: () => {
-              if (confirm(`¿Eliminar la cuenta de ${u.name}? También se borrarán sus cortos y comentarios.`)) act(() => Api.del(`/api/users/${u.id}`), 'Cuenta eliminada')();
+            class: 'btn danger sm', text: 'Eliminar', onclick: () => {
+              if (confirm(`¿Eliminar la cuenta de ${u.name}? También se borran sus cortos y comentarios.`)) act(() => Api.del(`/api/users/${u.id}`), 'Cuenta eliminada')();
             },
-          }))),
-      );
+          }))));
     });
 
     const reportList = reports.map(({ video, reports: list }) => h('div', { class: 'report' },
-      h('div', { class: 'report-head' },
-        h('div', {},
-          slate([video.semester ? `${video.semester}° · ${specLabel(video.specialty)}` : 'Sin grupo', plural(list.length, 'reporte', 'reportes'), video.hidden ? 'Oculto' : null], { rec: video.hidden }),
-          h('div', {}, h('a', { href: `#/video/${video.id}`, class: 'h3', text: video.title }))),
-        h('div', { style: 'display:flex;gap:.4rem' },
-          h('button', { class: 'btn small', text: 'Restaurar', onclick: act(() => Api.post(`/api/reports/videos/${video.id}/resolve`, { action: 'restore' }), 'Corto restaurado') }),
-          h('button', {
-            class: 'btn small danger', text: 'Eliminar corto', onclick: () => {
-              if (confirm('¿Eliminar este corto definitivamente?')) act(() => Api.post(`/api/reports/videos/${video.id}/resolve`, { action: 'delete' }), 'Corto eliminado')();
-            },
-          }))),
-      h('ul', {}, list.map((r) => h('li', { text: `${r.user.name}: ${r.reason}` }))),
-    ));
+      h('img', { src: video.thumbnailUrl, alt: '' }),
+      h('div', {},
+        h('a', { href: `#/video/${video.id}`, class: 'title-sm', style: 'text-decoration:none', text: video.title }),
+        h('div', { class: 'muted small', text: `${plural(list.length, 'reporte', 'reportes')}${video.hidden ? ', oculto' : ''}` }),
+        h('ul', {}, list.map((r) => h('li', { text: `${r.user.name}: ${r.reason}` })))),
+      h('div', { class: 'row-actions' },
+        h('button', { class: 'btn ghost sm', text: 'Restaurar', onclick: act(() => Api.post(`/api/reports/videos/${video.id}/resolve`, { action: 'restore' }), 'Corto restaurado') }),
+        h('button', {
+          class: 'btn danger sm', text: 'Eliminar corto', onclick: () => {
+            if (confirm('¿Eliminar este corto definitivamente?')) act(() => Api.post(`/api/reports/videos/${video.id}/resolve`, { action: 'delete' }), 'Corto eliminado')();
+          },
+        }))));
 
-    const pendingCreators = users.filter((u) => u.role === 'user' && !u.suspended).length;
+    const pending = users.filter((u) => u.role === 'user' && !u.suspended).length;
 
     render(wrap(
-      h('div', { class: 'page-head' }, slate(['Administración'], { rec: true }), h('h1', { class: 'h1', text: 'Panel de control' })),
-      h('section', { class: 'section', style: 'padding-top:1rem' },
-        h('div', { class: 'section-head' }, h('div', {}, slate(['Moderación']), h('h2', { class: 'h2', text: `Reportes pendientes (${reports.length})` }))),
-        reports.length ? reportList : h('p', { class: 'muted', text: 'No hay reportes pendientes.' })),
-      h('section', { class: 'section' },
-        h('div', { class: 'section-head' },
-          h('div', {}, slate(['Cuentas', `${pendingCreators} sin activar`]), h('h2', { class: 'h2', text: `Usuarios (${users.length})` })),
-          h('p', { class: 'muted small', style: 'max-width:26rem;margin:0', text: 'Cambia el rol a Creador para que la cuenta de un equipo pueda subir su corto.' })),
-        h('div', { class: 'table-wrap' }, h('table', {},
-          h('thead', {}, h('tr', {}, ['Nombre', 'Correo', 'Rol', 'Registro', ''].map((t) => h('th', { text: t })))),
-          h('tbody', {}, rows)))),
+      h('div', { class: 'page-head' }, h('h1', { class: 'title-lg', text: 'Administrar' })),
+      h('div', { class: 'stat-row' },
+        h('div', { class: 'stat' }, h('strong', { text: String(groups.total) }), h('span', { text: 'cortos publicados' })),
+        h('div', { class: 'stat' }, h('strong', { text: String(pending) }), h('span', { text: 'cuentas sin activar' })),
+        h('div', { class: 'stat' }, h('strong', { text: String(reports.length) }), h('span', { text: 'cortos con reportes' }))),
+      h('h2', { class: 'title-md', style: 'margin-bottom:1rem', text: 'Reportes' }),
+      reports.length ? h('div', { class: 'panel', style: 'margin-bottom:2.5rem' }, reportList)
+        : h('p', { class: 'muted', style: 'margin:0 0 2.5rem', text: 'No hay reportes pendientes.' }),
+      h('div', { class: 'block-head', style: 'margin-bottom:1rem' },
+        h('h2', { class: 'title-md', text: 'Cuentas' }),
+        h('p', { class: 'muted small', style: 'margin:0', text: 'Cambia el rol a Creador para que un equipo pueda publicar.' })),
+      h('div', { class: 'panel table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['Cuenta', 'Rol', 'Registro', ''].map((t) => h('th', { text: t })))),
+        h('tbody', {}, rows))),
+      h('div', { style: 'height:3rem' }),
     ));
   }
 
@@ -770,7 +786,7 @@
 
   window.addEventListener('hashchange', router);
 
-  // Refresca datos del usuario (rol o suspensión pudieron cambiar) y arranca.
+  // Refresca los datos del usuario (su rol pudo cambiar) y arranca.
   (async () => {
     if (Api.session.token) {
       try { Api.session.set(null, await Api.get('/api/auth/me')); } catch { Api.session.clear(); }
