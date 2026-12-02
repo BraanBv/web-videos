@@ -14,6 +14,8 @@
   // ---------- Íconos (SVG fijos, sin datos de usuario) ----------
   const ICONS = {
     play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>',
+    verified: '<path d="M12 2.5l2.2 1.6 2.7-.1.9 2.6 2.2 1.6-.8 2.6.8 2.6-2.2 1.6-.9 2.6-2.7-.1L12 21.5l-2.2-1.6-2.7.1-.9-2.6-2.2-1.6.8-2.6-.8-2.6 2.2-1.6.9-2.6 2.7.1z" fill="currentColor"/><path d="M8.3 12.2l2.5 2.4 4.9-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    pin: '<path d="M9 4h6l-1 5 3 3v1.5H7V12l3-3zM12 13.5V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>',
     heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
     comment: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
     flag: '<path d="M5.5 21V4.5h11l-2 4 2 4h-11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -332,9 +334,10 @@
 
     const reportSlot = h('div');
     const actions = h('div', { class: 'watch-actions' }, likeBtn);
-    if (user && user.id !== video.userId) {
+    if (!user || user.id !== video.userId) {
       actions.append(h('button', {
         class: 'pill-btn', onclick: () => {
+          if (!requireLogin()) return;
           const reason = h('input', { class: 'input', placeholder: 'Cuéntanos qué tiene de inapropiado', maxlength: 300, 'aria-label': 'Motivo del reporte' });
           const form = h('form', { class: 'composer' }, reason,
             h('div', { class: 'row' },
@@ -428,6 +431,11 @@
     return form;
   }
 
+  const BADGES = {
+    creator: { label: 'Creador', cls: 'is-creator' },
+    admin: { label: 'Admin', cls: 'is-admin' },
+  };
+
   function commentNode(c, video, reload, isReply = false) {
     const user = me();
     const like = h('button', { class: 'link-btn likes' });
@@ -459,6 +467,17 @@
           }, c.text, close)),
       }));
     }
+    if (!isReply && user && (user.role === 'admin' || user.id === video.userId)) {
+      tools.append(h('button', {
+        class: 'link-btn', text: c.pinned ? 'Desfijar' : 'Fijar', onclick: async () => {
+          try {
+            const r = await Api.post(`/api/comments/${c.id}/pin`);
+            toast(r.pinned ? 'Comentario fijado' : 'Comentario desfijado');
+            await reload();
+          } catch (e) { toast(e.message, true); }
+        },
+      }));
+    }
     if (user && (user.id === c.userId || user.role === 'admin' || user.id === video.userId)) {
       tools.append(h('button', {
         class: 'link-btn', text: 'Eliminar', onclick: async () => {
@@ -469,11 +488,15 @@
     }
 
     const name = c.author?.name ?? 'Usuario eliminado';
-    return h('div', { class: 'comment' },
+    const badge = BADGES[c.author?.badge];
+    return h('div', { class: 'comment' + (c.pinned ? ' pinned' : '') },
       avatar(name),
       h('div', {},
+        c.pinned ? h('div', { class: 'pinned-label' }, icon('pin'), `Fijado por ${video.author?.name ?? 'el equipo'}`) : null,
         h('div', { class: 'comment-head' },
-          h('strong', { text: name }),
+          h('strong', { class: 'comment-author' + (badge ? ' ' + badge.cls : '') }, name,
+            badge ? h('span', { class: 'verified', title: badge.label, 'aria-label': badge.label, role: 'img' }, icon('verified')) : null),
+          badge ? h('span', { class: 'role-tag', text: badge.label }) : null,
           h('span', { text: fmtDate(c.createdAt) + (c.updatedAt !== c.createdAt ? ' (editado)' : '') })),
         h('p', { class: 'comment-text', text: c.text }),
         tools, slot,

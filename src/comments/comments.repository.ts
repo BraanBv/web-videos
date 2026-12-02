@@ -12,11 +12,12 @@ const save = (comment: Comment): Comment => {
   return comment;
 };
 
-const update = (id: string, changes: Partial<Comment>): Comment | undefined => {
+/** `touch = false` no cambia updatedAt (p. ej. al fijar, que no es una edición del texto). */
+const update = (id: string, changes: Partial<Comment>, touch = true): Comment | undefined => {
   const db = getDB();
   const comment = db.comments.find((c) => c.id === id && !c.deletedAt);
   if (!comment) return undefined;
-  Object.assign(comment, changes, { updatedAt: new Date().toISOString() });
+  Object.assign(comment, changes, touch ? { updatedAt: new Date().toISOString() } : {});
   saveDB(db);
   return comment;
 };

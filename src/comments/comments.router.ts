@@ -6,6 +6,7 @@ import {
   deleteCommentController,
   getRepliesController,
   getVideoCommentsController,
+  pinCommentController,
   updateCommentController,
 } from './comments.controller';
 
@@ -17,6 +18,7 @@ router.post('/videos/:id/comments', requireAuth, createVideoCommentController);
 router.get('/comments/:id/replies', optionalAuth, getRepliesController);
 router.post('/comments/:id/replies', requireAuth, createReplyController);
 router.patch('/comments/:id', requireAuth, updateCommentController);
+router.post('/comments/:id/pin', requireAuth, pinCommentController);
 router.delete('/comments/:id', requireAuth, deleteCommentController);
 
 export default router;

@@ -15,12 +15,19 @@ const validateText = (value: unknown): string => {
   return censor(text);
 };
 
+/** Palomita azul: el autor del video o un administrador. */
+const badgeFor = (userId: string, role: string, videoId: string): 'creator' | 'admin' | null => {
+  if (videosRepository.findById(videoId)?.userId === userId) return 'creator';
+  return role === 'admin' ? 'admin' : null;
+};
+
 const toResponse = (comment: Comment, viewer?: PublicUser): CommentResponse => {
   const { deletedAt, ...rest } = comment;
   const author = usersRepository.findById(comment.userId);
   return {
     ...rest,
-    author: author ? { id: author.id, name: author.name } : null,
+    pinned: !!comment.pinned,
+    author: author ? { id: author.id, name: author.name, badge: badgeFor(author.id, author.role, comment.videoId) } : null,
     likes: likesService.count('comment', comment.id),
     liked: viewer ? likesService.isLiked(viewer.id, 'comment', comment.id) : false,
   };
@@ -75,7 +82,7 @@ const listByVideo = (viewer: PublicUser | undefined, videoId: string): CommentRe
   const all = commentsRepository.findAll().filter((c) => c.videoId === videoId);
   return all
     .filter((c) => c.parentId === null)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.createdAt.localeCompare(a.createdAt))
     .map((c) => ({
       ...toResponse(c, viewer),
       replies: all.filter((r) => r.parentId === c.id).sort(byDate).map((r) => toResponse(r, viewer)),
@@ -86,6 +93,21 @@ const update = (user: PublicUser, id: string, text: unknown): CommentResponse =>
   const comment = findOrFail(id);
   if (comment.userId !== user.id) throw new HttpError(403, 'Solo puedes editar tus propios comentarios');
   return toResponse(commentsRepository.update(id, { text: validateText(text) })!, user);
+};
+
+/** Fija o desfija un comentario principal. Solo el dueño del video o un admin; fijar uno desfija el anterior. */
+const togglePin = (user: PublicUser, id: string): CommentResponse => {
+  const comment = findOrFail(id);
+  const video = videosRepository.findById(comment.videoId);
+  if (user.role !== 'admin' && video?.userId !== user.id) throw new HttpError(403, 'Solo el creador del corto puede fijar comentarios');
+  if (comment.parentId) throw new HttpError(400, 'Solo se pueden fijar comentarios principales, no respuestas');
+  const pin = !comment.pinned;
+  if (pin) {
+    for (const c of commentsRepository.findAll()) {
+      if (c.videoId === comment.videoId && c.pinned && c.id !== id) commentsRepository.update(c.id, { pinned: false }, false);
+    }
+  }
+  return toResponse(commentsRepository.update(id, { pinned: pin }, false)!, user);
 };
 
 const softDelete = (predicate: (c: Comment) => boolean) => {
@@ -119,6 +141,7 @@ export default {
   getReplies,
   listByVideo,
   update,
+  togglePin,
   remove,
   removeAllByVideo,
   removeAllByUser,

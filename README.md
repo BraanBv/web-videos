@@ -45,6 +45,8 @@ Para la deteccion de contenido inapropiado en los videos, los usuarios pueden **
   - **Número de integrantes del equipo** (campo propio, 1 a 20) y **el nombre de cada integrante**.
   - Video MP4/WEBM/MOV de máx 500 MB.
 - Comentarios y respuestas a comentarios, likes a videos y comentarios.
+- El creador del corto (o un admin) puede **fijar** un comentario arriba. Los comentarios del creador y de los admins llevan una **palomita azul**.
+- Cualquier usuario que no sea dueño del corto puede **reportarlo**.
 - Panel de admin: cambiar roles, suspender/reactivar y eliminar cuentas, revisar reportes.
 
 ## Uso
@@ -74,6 +76,7 @@ Al iniciar se crea (o asegura) la cuenta de administrador definida en `ADMIN_EMA
 | GET / POST | `/api/videos/:id/comments` | Público / Autenticado |
 | GET / POST | `/api/comments/:id/replies` | Público / Autenticado |
 | PATCH / DELETE | `/api/comments/:id` | Autor (borrar: también admin o dueño del video) |
+| POST | `/api/comments/:id/pin` (fija/desfija; uno por video) | Dueño del video/Admin |
 | GET / POST | `/api/videos/:id/likes`, `/api/videos/:id/like` | Público / Autenticado |
 | GET / POST | `/api/comments/:id/likes`, `/api/comments/:id/like` | Público / Autenticado |
 | POST | `/api/videos/:id/report` | Autenticado |

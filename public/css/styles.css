@@ -290,6 +290,14 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.025em; }
 .comment-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
 .comment-head strong { font-size: .93rem; font-weight: 600; }
 .comment-head span { font-size: .8rem; color: var(--muted); }
+.comment-author { display: inline-flex; align-items: center; gap: .3rem; }
+.comment-head .verified { display: inline-flex; color: #1D9BF0; }
+.comment-head .verified svg { width: 16px; height: 16px; }
+.comment-head .role-tag { font-size: .72rem; font-weight: 500; color: #1D9BF0; background: #E8F5FE; padding: .1rem .5rem; border-radius: 999px; }
+.comment.pinned { background: var(--surface); border-radius: var(--r-md); padding: 1rem; margin: .25rem 0; }
+.comment.pinned + .comment { border-top: 0; }
+.pinned-label { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--muted); margin-bottom: .2rem; }
+.pinned-label svg { width: 14px; height: 14px; }
 .comment-text { white-space: pre-wrap; margin: .2rem 0 .35rem; overflow-wrap: anywhere; }
 .comment-tools { display: flex; gap: 1rem; align-items: center; }
 .comment-tools .likes { display: inline-flex; align-items: center; gap: .3rem; }

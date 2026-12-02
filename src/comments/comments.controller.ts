@@ -26,3 +26,7 @@ export const deleteCommentController = (req: Request, res: Response) => {
   commentsService.remove(authUser(req), param(req, 'id'));
   res.status(204).end();
 };
+
+export const pinCommentController = (req: Request, res: Response) => {
+  res.json({ data: commentsService.togglePin(authUser(req), param(req, 'id')) });
+};
