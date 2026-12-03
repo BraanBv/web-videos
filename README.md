@@ -47,7 +47,10 @@ Para la deteccion de contenido inapropiado en los videos, los usuarios pueden **
 - Comentarios y respuestas a comentarios, likes a videos y comentarios.
 - El creador del corto (o un admin) puede **fijar** un comentario arriba. Los comentarios del creador y de los admins llevan una **palomita azul**.
 - Cualquier usuario que no sea dueño del corto puede **reportarlo**.
-- Panel de admin: cambiar roles, suspender/reactivar y eliminar cuentas, revisar reportes.
+- **Aprobación previa**: lo que sube un Creador queda *En revisión* hasta que un admin lo aprueba o lo rechaza con un motivo. Si el equipo cambia la miniatura de un corto aprobado, o corrige uno rechazado, vuelve a revisión. Lo que sube un admin se publica directo. Los cortos anteriores a esta función cuentan como aprobados.
+- **Vistas**: se cuenta una vista al empezar a reproducir (no cuenta al dueño ni la misma IP en el mismo corto durante 30 min). Sección *Más vistos* en el inicio y orden *Más vistos* en el catálogo.
+- **Compartir**: copiar enlace, WhatsApp o el menú del sistema. El enlace `/v/:id` trae vista previa con la miniatura (Open Graph).
+- Panel de admin: cola *Por aprobar*, reportes, cambiar roles, suspender/reactivar y eliminar cuentas, y **descargar un respaldo** de la base de datos (incluye contraseñas cifradas; no incluye los archivos de video). El menú muestra un aviso con cuántos cortos esperan aprobación o tienen reportes.
 
 ## Uso
 
@@ -71,6 +74,9 @@ Al iniciar se crea (o asegura) la cuenta de administrador definida en `ADMIN_EMA
 | PATCH | `/api/users/:id/suspend` · DELETE `/api/users/:id` | Admin |
 | GET | `/api/videos` (`?mine=1`, `?semester=3`, `?specialty=computacion`), `/api/videos/:id` | Público |
 | GET | `/api/videos/groups` (semestres, especialidades y conteo por grupo) | Público |
+| GET | `/api/videos/pending` (cola de aprobación) | Admin |
+| POST | `/api/videos/:id/moderate` (`{ action: "approve" \| "reject", reason }`) | Admin |
+| POST | `/api/videos/:id/view` (suma una vista) | Público |
 | POST | `/api/videos` (multipart: `title`, `description`, `semester`, `specialty`, `teamSize`, `teamMembers` JSON, `video`, `thumbnail`) | Creador/Admin |
 | PATCH / DELETE | `/api/videos/:id` | Dueño/Admin |
 | GET / POST | `/api/videos/:id/comments` | Público / Autenticado |
@@ -81,6 +87,8 @@ Al iniciar se crea (o asegura) la cuenta de administrador definida en `ADMIN_EMA
 | GET / POST | `/api/comments/:id/likes`, `/api/comments/:id/like` | Público / Autenticado |
 | POST | `/api/videos/:id/report` | Autenticado |
 | GET | `/api/reports` · POST `/api/reports/videos/:videoId/resolve` (`restore`/`delete`) | Admin |
+| GET | `/api/admin/summary` (cortos por aprobar y con reportes) · `/api/admin/backup` (descarga `database.json`) | Admin |
+| GET | `/v/:id` (página para compartir con etiquetas Open Graph; redirige al corto) | Público |
 
 ## Despliegue (Railway)
 

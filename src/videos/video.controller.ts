@@ -44,6 +44,18 @@ export const updateVideoController = (req: Request, res: Response) => {
   res.json({ data: videosService.update(authUser(req), param(req, 'id'), getDto(req), getFiles(req)) });
 };
 
+export const getPendingController = (req: Request, res: Response) => {
+  res.json({ data: videosService.listPending(authUser(req)) });
+};
+
+export const moderateVideoController = (req: Request, res: Response) => {
+  res.json({ data: videosService.moderate(authUser(req), param(req, 'id'), req.body?.action, req.body?.reason) });
+};
+
+export const addViewController = (req: Request, res: Response) => {
+  res.json({ data: videosService.addView(req.user, param(req, 'id'), req.ip ?? 'desconocida') });
+};
+
 export const deleteVideoController = (req: Request, res: Response) => {
   videosService.remove(authUser(req), param(req, 'id'));
   res.status(204).end();

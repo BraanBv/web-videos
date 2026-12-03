@@ -8,7 +8,7 @@ import usersRepository from '../users/users.repository';
 import likesService from '../likes/likes.service';
 import commentsService from '../comments/comments.service';
 import videosRepository from './videos.repository';
-import { Video, VideoResponse } from './videos.entity';
+import { Video, VideoResponse, VideoStatus } from './videos.entity';
 import { isSemester, isSpecialty, SEMESTERS, Specialty, SPECIALTIES } from './groups';
 
 /** Datos que llegan del formulario (multipart) al crear o editar un video. */
@@ -81,6 +81,12 @@ const validateThumbnail = (file: Express.Multer.File | undefined) => {
 const canManage = (viewer: PublicUser | undefined, video: Video) =>
   !!viewer && (viewer.role === 'admin' || viewer.id === video.userId);
 
+/** Los videos anteriores a la aprobación previa no tienen status: cuentan como aprobados. */
+export const statusOf = (video: Video): VideoStatus => video.status ?? 'approved';
+
+/** Visible en el catálogo para cualquiera: aprobado y no oculto por reportes. */
+const isPublic = (video: Video) => !video.hidden && statusOf(video) === 'approved';
+
 const deleteFiles = (video: Pick<Video, 'filename' | 'thumbnailFilename'>) => {
   removeUpload(video.filename);
   removeUpload(video.thumbnailFilename);
@@ -94,6 +100,9 @@ export const toVideoResponse = (video: Video, viewer?: PublicUser): VideoRespons
     // Un semestre que ya no existe (p. ej. 6°) se muestra como "sin grupo" para que lo reasignen.
     semester: isSemester(video.semester) ? video.semester : null,
     specialty: video.specialty ?? null,
+    status: statusOf(video),
+    rejectionReason: video.rejectionReason ?? null,
+    views: video.views ?? 0,
     videoUrl: `/uploads/${filename}`,
     thumbnailUrl: `/uploads/${thumbnailFilename}`,
     author: author ? { id: author.id, name: author.name } : null,
@@ -103,10 +112,10 @@ export const toVideoResponse = (video: Video, viewer?: PublicUser): VideoRespons
   };
 };
 
-/** Busca un video visible para quien lo consulta (los ocultos solo los ve su dueño o un admin). */
+/** Busca un video visible para quien lo consulta (ocultos, pendientes o rechazados solo los ven su dueño o un admin). */
 const findVisible = (viewer: PublicUser | undefined, id: string): Video => {
   const video = videosRepository.findById(id);
-  if (!video || (video.hidden && !canManage(viewer, video))) throw new HttpError(404, 'Video no encontrado');
+  if (!video || (!isPublic(video) && !canManage(viewer, video))) throw new HttpError(404, 'Video no encontrado');
   return video;
 };
 
@@ -128,6 +137,10 @@ const create = (user: PublicUser, dto: VideoDto, files: VideoFiles): VideoRespon
       filename: files.video.filename,
       thumbnailFilename: files.thumbnail.filename,
       userId: user.id,
+      // Lo que sube un admin se publica directo; lo de un Creador espera aprobación.
+      status: user.role === 'admin' ? 'approved' : 'pending',
+      rejectionReason: null,
+      views: 0,
       hidden: false,
       createdAt: now,
       updatedAt: now,
@@ -148,9 +161,11 @@ export interface ListOptions {
   specialty?: string | undefined;
 }
 
-/** Videos que el visitante puede ver en el catálogo público. */
+/** Videos del catálogo: aprobados. Los admins también ven los ocultos por reportes; los pendientes van a su propia cola. */
 const publicVideos = (viewer: PublicUser | undefined): Video[] =>
-  videosRepository.findAll().filter((v) => viewer?.role === 'admin' || !v.hidden);
+  videosRepository
+    .findAll()
+    .filter((v) => statusOf(v) === 'approved' && (viewer?.role === 'admin' || !v.hidden));
 
 const list = (viewer: PublicUser | undefined, opts: ListOptions = {}): VideoResponse[] => {
   let videos: Video[];
@@ -187,6 +202,14 @@ const update = (viewer: PublicUser, id: string, dto: VideoDto, files: VideoFiles
       Object.assign(changes, validateTeam(dto.teamSize ?? video.teamSize, dto.teamMembers ?? video.teamMembers));
     }
     if (files.thumbnail) changes.thumbnailFilename = files.thumbnail.filename;
+    // Un corto aprobado vuelve a revisión si un no-admin cambia la miniatura; uno rechazado, con cualquier cambio.
+    if (viewer.role !== 'admin') {
+      const status = statusOf(video);
+      if ((status === 'approved' && files.thumbnail) || status === 'rejected') {
+        changes.status = 'pending';
+        changes.rejectionReason = null;
+      }
+    }
 
     const updated = videosRepository.update(id, changes)!;
     if (files.thumbnail) removeUpload(video.thumbnailFilename);
@@ -227,6 +250,55 @@ const setHidden = (id: string, hidden: boolean): void => {
 
 const exists = (id: string): boolean => !!videosRepository.findById(id);
 
+/** Cola de aprobación para el admin, del más antiguo al más reciente. */
+const listPending = (admin: PublicUser): VideoResponse[] =>
+  videosRepository
+    .findAll()
+    .filter((v) => statusOf(v) === 'pending')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((v) => toVideoResponse(v, admin));
+
+const countPending = (): number => videosRepository.findAll().filter((v) => statusOf(v) === 'pending').length;
+
+const moderate = (admin: PublicUser, id: string, action: unknown, reasonValue: unknown): VideoResponse => {
+  const video = videosRepository.findById(id);
+  if (!video) throw new HttpError(404, 'Video no encontrado');
+  let changes: Partial<Video>;
+  if (action === 'approve') changes = { status: 'approved', rejectionReason: null };
+  else if (action === 'reject') {
+    const reason = str(reasonValue);
+    if (reason.length < 3 || reason.length > 300) throw new HttpError(400, 'Explica al equipo por qué se rechaza (3 a 300 caracteres)');
+    changes = { status: 'rejected', rejectionReason: censor(reason) };
+  } else throw new HttpError(400, 'La acción debe ser "approve" o "reject"');
+  return toVideoResponse(videosRepository.update(id, changes)!, admin);
+};
+
+/** Suma una vista. No cuenta al dueño ni a la misma IP en el mismo video durante 30 min. */
+const VIEW_WINDOW_MS = 30 * 60 * 1000;
+const recentViews = new Map<string, number>();
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, at] of recentViews) if (now - at > VIEW_WINDOW_MS) recentViews.delete(key);
+}, 10 * 60 * 1000).unref();
+
+const addView = (viewer: PublicUser | undefined, id: string, ip: string): { views: number; counted: boolean } => {
+  const video = findVisible(viewer, id);
+  const views = video.views ?? 0;
+  if (!isPublic(video) || viewer?.id === video.userId) return { views, counted: false };
+  const key = `${ip}|${id}`;
+  const last = recentViews.get(key);
+  if (last && Date.now() - last < VIEW_WINDOW_MS) return { views, counted: false };
+  recentViews.set(key, Date.now());
+  videosRepository.update(id, { views: views + 1 }, false);
+  return { views: views + 1, counted: true };
+};
+
+/** Video público para la vista previa al compartir (o undefined). */
+const findPublic = (id: string): Video | undefined => {
+  const video = videosRepository.findById(id);
+  return video && isPublic(video) ? video : undefined;
+};
+
 /** Semestres y especialidades con el número de cortos visibles en cada combinación. */
 const groups = (viewer: PublicUser | undefined) => {
   const videos = publicVideos(viewer);
@@ -244,4 +316,21 @@ const groups = (viewer: PublicUser | undefined) => {
   };
 };
 
-export default { create, list, groups, getById, update, remove, removeById, removeAllByUser, setHidden, exists, findVisible };
+export default {
+  create,
+  list,
+  groups,
+  getById,
+  update,
+  remove,
+  removeById,
+  removeAllByUser,
+  setHidden,
+  exists,
+  findVisible,
+  listPending,
+  countPending,
+  moderate,
+  addView,
+  findPublic,
+};

@@ -25,6 +25,11 @@
     search: '<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     film: '<rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
     upload: '<path d="M12 15.5V4.5m0 0L7.5 9M12 4.5L16.5 9M5 15v2.5A2 2 0 0 0 7 19.5h10a2 2 0 0 0 2-2V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+    share: '<path d="M12 15V4m0 0L8 8m4-4l4 4M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    whatsapp: '<path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8.5c.3-.6.9-.6 1.1 0l.6 1.4c.1.3 0 .6-.2.8l-.5.5c.6 1.2 1.6 2.2 2.8 2.8l.5-.5c.2-.2.5-.3.8-.2l1.4.6c.6.2.6.8 0 1.1-.9.6-2 .7-3 .2a8 8 0 0 1-3.7-3.7c-.5-1-.4-2.1.2-3z" fill="currentColor"/>',
+    download: '<path d="M12 4.5v11m0 0l-4.5-4.5m4.5 4.5l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
     image: '<rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   };
   function icon(name) {
@@ -71,10 +76,11 @@
   const fmtDate = (iso) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const spec = (key) => SPECIALTIES.find((s) => s.key === key);
-  const groupHref = (sem, esp) => {
+  const groupHref = (sem, esp, orden) => {
     const q = new URLSearchParams();
     if (sem) q.set('sem', sem);
     if (esp) q.set('esp', esp);
+    if (orden === 'vistas') q.set('orden', 'vistas');
     const s = q.toString();
     return `#/cortos${s ? `?${s}` : ''}`;
   };
@@ -100,6 +106,10 @@
     });
   }
 
+  const STATUS_LABEL = { pending: 'En revisión', rejected: 'Rechazado' };
+  const views = (n) => plural(n, 'vista', 'vistas');
+  const shareUrl = (id) => `${location.origin}/v/${id}`;
+
   const me = () => Api.session.user;
   const isRole = (...roles) => !!me() && roles.includes(me().role);
   const go = (hash) => { location.hash = hash; };
@@ -119,7 +129,12 @@
     const account = h('div', { class: 'nav-account' });
     if (user) {
       if (isRole('creator', 'admin')) links.append(link('#/mis-cortos', 'Mis cortos', 'mis-cortos'));
-      if (isRole('admin')) links.append(link('#/admin', 'Administrar', 'admin'));
+      if (isRole('admin')) {
+        const adminLink = link('#/admin', 'Administrar', 'admin');
+        adminLink.append(adminDot);
+        links.append(adminLink);
+        refreshAdminDot();
+      }
       if (isRole('creator', 'admin')) account.append(h('a', { href: '#/subir', class: 'btn sm' }, icon('upload'), 'Subir corto'));
       account.append(
         h('span', { class: 'me-chip', title: `${user.name} (${ROLE_LABEL[user.role]})` }, avatar(user.name, true), h('span', { class: 'me-name', text: user.name })),
@@ -129,6 +144,20 @@
     }
     nav.replaceChildren(links, account);
   }
+
+  // Aviso del admin: cortos por aprobar + cortos con reportes. Se actualiza al navegar y cada minuto.
+  const adminDot = h('span', { class: 'nav-dot', hidden: true });
+  async function refreshAdminDot() {
+    if (!isRole('admin')) return;
+    try {
+      const { pendingVideos, reportedVideos } = await Api.get('/api/admin/summary');
+      const total = pendingVideos + reportedVideos;
+      adminDot.textContent = total > 99 ? '99+' : String(total);
+      adminDot.hidden = total === 0;
+      adminDot.setAttribute('aria-label', `${plural(pendingVideos, 'corto por aprobar', 'cortos por aprobar')} y ${plural(reportedVideos, 'corto con reportes', 'cortos con reportes')}`);
+    } catch { adminDot.hidden = true; }
+  }
+  setInterval(() => { if (document.visibilityState === 'visible') refreshAdminDot(); }, 60000);
 
   async function logout() {
     try { await Api.post('/api/auth/logout'); } catch {}
@@ -145,11 +174,14 @@
     return h('a', { href: `#/video/${v.id}`, class: 'card' },
       h('div', { class: 'card-thumb' },
         h('img', { src: v.thumbnailUrl, alt: '', loading: 'lazy' }),
-        v.hidden ? h('span', { class: 'card-flag', text: 'Oculto' }) : null),
+        v.hidden ? h('span', { class: 'card-flag', text: 'Oculto' }) : null,
+        STATUS_LABEL[v.status] ? h('span', { class: `card-flag status ${v.status}`, text: STATUS_LABEL[v.status] }) : null),
       h('h3', { class: 'card-title', text: v.title }),
+      v.status === 'rejected' && v.rejectionReason ? h('p', { class: 'card-note', text: `Motivo: ${v.rejectionReason}` }) : null,
       h('div', { class: 'card-foot' },
         groupBadges(v),
         h('div', { class: 'card-stats' },
+          h('span', { 'aria-label': views(v.views) }, icon('eye'), String(v.views)),
           h('span', { 'aria-label': plural(v.likes, 'me gusta', 'me gusta') }, icon('heart'), String(v.likes)),
           h('span', { 'aria-label': plural(v.commentsCount, 'comentario', 'comentarios') }, icon('comment'), String(v.commentsCount)))),
     );
@@ -224,6 +256,13 @@
         : emptyState('Todavía no hay cortos', 'Cuando un equipo publique el suyo, aparecerá aquí.', h('a', { href: uploadHref, class: 'btn', text: 'Subir el primero' })),
     ));
 
+    const top = [...videos].filter((v) => v.views > 0).sort((a, b) => b.views - a.views).slice(0, 4);
+    const popular = top.length ? h('section', { class: 'block' }, wrap(
+      h('div', { class: 'block-head' },
+        h('h2', { class: 'title-lg', text: 'Más vistos' }),
+        h('a', { href: groupHref(null, null, 'vistas'), class: 'btn ghost sm', text: 'Ver el ranking completo' })),
+      grid(top))) : null;
+
     const about = h('section', { class: 'block tint' }, wrap(h('div', { class: 'about' },
       h('h2', { class: 'title-lg', text: 'Para qué existe Toma Uno' }),
       h('div', {},
@@ -242,7 +281,7 @@
           h('p', { text: 'Elige semestre y especialidad, escribe cuántos son y sus nombres, y agrega el video con su miniatura.' }))),
     ));
 
-    render(hero, tracks, recent, about, how);
+    render(hero, tracks, recent, popular, about, how);
   }
 
   // ---------- Catálogo ----------
@@ -250,6 +289,7 @@
     loading();
     const sem = SEMESTERS.includes(Number(query.get('sem'))) ? Number(query.get('sem')) : null;
     const esp = spec(query.get('esp'))?.key ?? null;
+    const orden = query.get('orden') === 'vistas' ? 'vistas' : null;
     const params = new URLSearchParams();
     if (sem) params.set('semester', sem);
     if (esp) params.set('specialty', esp);
@@ -258,15 +298,21 @@
     const segLink = (label, href, on, dot) => h('a', { href, class: on ? 'on' : null },
       dot ? h('span', { class: 'dot', style: `background:${dot}` }) : null, label);
     const semSeg = h('nav', { class: 'segment', 'aria-label': 'Semestre' },
-      segLink('Todos', groupHref(null, esp), !sem), SEMESTERS.map((s) => segLink(`${s}°`, groupHref(s, esp), sem === s)));
+      segLink('Todos', groupHref(null, esp, orden), !sem), SEMESTERS.map((s) => segLink(`${s}°`, groupHref(s, esp, orden), sem === s)));
     const espSeg = h('nav', { class: 'segment', 'aria-label': 'Especialidad' },
-      segLink('Todas', groupHref(sem, null), !esp), SPECIALTIES.map((s) => segLink(s.label, groupHref(sem, s.key), esp === s.key, s.color)));
+      segLink('Todas', groupHref(sem, null, orden), !esp), SPECIALTIES.map((s) => segLink(s.label, groupHref(sem, s.key, orden), esp === s.key, s.color)));
+    const sortSel = h('select', { class: 'input sort-select', 'aria-label': 'Ordenar' },
+      h('option', { value: '', text: 'Más recientes', selected: !orden }),
+      h('option', { value: 'vistas', text: 'Más vistos', selected: !!orden }));
+    sortSel.addEventListener('change', () => go(groupHref(sem, esp, sortSel.value)));
     const search = h('input', { type: 'search', placeholder: 'Buscar por título o integrante', 'aria-label': 'Buscar cortos' });
     const results = h('div');
 
     const paint = () => {
       const q = search.value.trim().toLowerCase();
       const list = videos.filter((v) => !q || [v.title, v.description, ...v.teamMembers].some((s) => s.toLowerCase().includes(q)));
+      // Ordenado por vistas: un solo ranking, sin separar por grupo.
+      if (orden && list.length) { results.replaceChildren(grid([...list].sort((a, b) => b.views - a.views))); return; }
       if (!list.length) {
         results.replaceChildren(q
           ? emptyState('Sin resultados', 'Prueba con otro título o con el nombre de alguien del equipo.')
@@ -307,7 +353,7 @@
         h('h1', { class: 'title-lg', text: title }),
         h('p', { class: 'muted', text: plural(videos.length, 'corto', 'cortos') })),
       h('div', { class: 'toolbar' }, semSeg, h('div', { class: 'search-box' }, icon('search'), search)),
-      h('div', { class: 'toolbar' }, espSeg),
+      h('div', { class: 'toolbar' }, espSeg, sortSel),
       results,
       h('div', { style: 'height:3rem' }),
     ));
@@ -332,9 +378,11 @@
       try { paintLike(await Api.post(`/api/videos/${id}/like`)); } catch (e) { toast(e.message, true); }
     });
 
+    const isPublished = video.status === 'approved' && !video.hidden;
     const reportSlot = h('div');
     const actions = h('div', { class: 'watch-actions' }, likeBtn);
-    if (!user || user.id !== video.userId) {
+    if (isPublished) actions.append(shareButton(video));
+    if (isPublished && (!user || user.id !== video.userId)) {
       actions.append(h('button', {
         class: 'pill-btn', onclick: () => {
           if (!requireLogin()) return;
@@ -386,17 +434,25 @@
         })
       : h('p', { class: 'muted' }, h('a', { href: '#/entrar', text: 'Entra' }), ' o ', h('a', { href: '#/registro', text: 'crea una cuenta' }), ' para comentar.');
 
+    // Una vista cuenta cuando el video empieza a reproducirse, una vez por carga de página.
+    const player = h('video', { class: 'player', src: video.videoUrl, poster: video.thumbnailUrl, controls: true, preload: 'metadata', playsinline: true });
+    const viewsText = h('span', { text: views(video.views) });
+    player.addEventListener('play', async () => {
+      try { viewsText.textContent = views((await Api.post(`/api/videos/${id}/view`)).views); } catch {}
+    }, { once: true });
+
     const s = spec(video.specialty);
     render(wrap(
       h('a', { href: video.semester ? groupHref(video.semester, video.specialty) : '#/cortos', class: 'back' }, icon('back'),
         video.semester ? `${video.semester}° semestre de ${s?.label ?? ''}` : 'Todos los cortos'),
-      h('video', { class: 'player', src: video.videoUrl, poster: video.thumbnailUrl, controls: true, preload: 'metadata', playsinline: true }),
+      player,
+      statusNotice(video, () => videoView(id).catch(errorView)),
       video.hidden ? h('div', { class: 'notice', text: 'Este corto está oculto por reportes. Solo lo ven su equipo y los administradores.' }) : null,
       h('div', { class: 'watch' },
         h('div', {},
           groupBadges(video),
           h('h1', { class: 'title-lg', text: video.title }),
-          h('p', { class: 'muted small', text: `Publicado el ${fmtDate(video.createdAt)} por ${video.author?.name ?? 'un equipo'}` }),
+          h('p', { class: 'muted small' }, `Publicado el ${fmtDate(video.createdAt)} por ${video.author?.name ?? 'un equipo'} · `, viewsText),
           actions,
           reportSlot,
           video.description ? h('p', { class: 'description', text: video.description }) : null,
@@ -412,6 +468,66 @@
             video.semester ? h('div', { class: 'team-foot' },
               h('a', { href: groupHref(video.semester, video.specialty), class: 'btn secondary sm', text: 'Ver más cortos de este grupo' })) : null))),
     ));
+  }
+
+  /** Aviso para el dueño o el admin cuando el corto no está publicado. El admin puede aprobarlo o rechazarlo ahí mismo. */
+  function statusNotice(video, onChange) {
+    if (video.status === 'approved') return null;
+    const isAdmin = isRole('admin');
+    const text = video.status === 'pending'
+      ? (isAdmin ? 'Este corto espera tu aprobación. Nadie más lo ve todavía.' : 'Tu corto está en revisión. Aparecerá en el catálogo cuando un admin lo apruebe.')
+      : `Este corto fue rechazado${video.rejectionReason ? `: ${video.rejectionReason.replace(/[.\s]+$/, '')}.` : '.'}${isAdmin ? '' : ' Corrígelo con Editar y volverá a revisión.'}`;
+    const box = h('div', { class: `notice status-notice ${video.status}` }, h('p', { text }));
+    if (isAdmin) box.append(moderationActions(video, onChange));
+    return box;
+  }
+
+  /** Botones Aprobar / Rechazar (rechazar pide el motivo en línea). */
+  function moderationActions(video, onDone) {
+    const slot = h('div', { class: 'moderate' });
+    const paint = () => slot.replaceChildren(
+      h('button', { class: 'btn sm', type: 'button', text: 'Aprobar', onclick: async () => {
+        try { await Api.post(`/api/videos/${video.id}/moderate`, { action: 'approve' }); toast('Corto aprobado y publicado'); refreshAdminDot(); onDone(); }
+        catch (e) { toast(e.message, true); }
+      } }),
+      video.status === 'rejected' ? null : h('button', { class: 'btn secondary sm', type: 'button', text: 'Rechazar', onclick: () => {
+        const reason = h('input', { class: 'input', placeholder: 'Motivo para el equipo', maxlength: 300, 'aria-label': 'Motivo del rechazo' });
+        const form = h('form', { class: 'composer' }, reason, h('div', { class: 'row' },
+          h('button', { class: 'btn ghost sm', type: 'button', text: 'Cancelar', onclick: paint }),
+          h('button', { class: 'btn danger sm', type: 'submit', text: 'Rechazar corto' })));
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try { await Api.post(`/api/videos/${video.id}/moderate`, { action: 'reject', reason: reason.value }); toast('Corto rechazado'); refreshAdminDot(); onDone(); }
+          catch (err) { toast(err.message, true); }
+        });
+        slot.replaceChildren(form);
+        reason.focus();
+      } }));
+    paint();
+    return slot;
+  }
+
+  /** Compartir: enlace /v/:id (con vista previa de la miniatura) por WhatsApp, copiado o el menú del sistema. */
+  function shareButton(video) {
+    const url = shareUrl(video.id);
+    const text = `Mira "${video.title}" en Toma Uno`;
+    const menu = h('div', { class: 'share-menu', role: 'menu', hidden: true },
+      h('button', { type: 'button', role: 'menuitem', onclick: async () => {
+        try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); }
+        catch { prompt('Copia el enlace:', url); }
+        menu.hidden = true;
+      } }, icon('link'), 'Copiar enlace'),
+      h('a', { role: 'menuitem', href: `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, target: '_blank', rel: 'noopener', onclick: () => { menu.hidden = true; } }, icon('whatsapp'), 'WhatsApp'),
+      navigator.share ? h('button', { type: 'button', role: 'menuitem', onclick: async () => {
+        menu.hidden = true;
+        try { await navigator.share({ title: video.title, text, url }); } catch {}
+      } }, icon('share'), 'Más opciones') : null);
+    const btn = h('button', { class: 'pill-btn', type: 'button', 'aria-haspopup': 'menu', onclick: (e) => {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+    } }, icon('share'), 'Compartir');
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.hidden = true; });
+    return h('div', { class: 'share' }, btn, menu);
   }
 
   function composer(placeholder, label, onSubmit, initial = '', onCancel) {
@@ -640,8 +756,13 @@
       try {
         const saved = await Api.upload(video ? 'PATCH' : 'POST', video ? `/api/videos/${video.id}` : '/api/videos', fd,
           (p) => { bar.style.width = `${Math.round(p * 100)}%`; });
-        toast(video ? 'Cambios guardados' : 'Corto publicado');
-        go(`#/video/${saved.id}`);
+        if (saved.status === 'pending' && (!video || video.status !== 'pending')) {
+          toast(video ? 'Cambios guardados. Tu corto volvió a revisión.' : 'Tu corto quedó en revisión. Aparecerá cuando un admin lo apruebe.');
+          go('#/mis-cortos');
+        } else {
+          toast(video ? 'Cambios guardados' : 'Corto publicado');
+          go(`#/video/${saved.id}`);
+        }
       } catch (err) {
         error.textContent = err.message;
         submit.disabled = false;
@@ -657,13 +778,21 @@
       form)));
   }
 
+  function mineSummary(videos) {
+    const by = (st) => videos.filter((v) => v.status === st).length;
+    const parts = [plural(by('approved'), 'publicado', 'publicados')];
+    if (by('pending')) parts.push(`${by('pending')} en revisión`);
+    if (by('rejected')) parts.push(plural(by('rejected'), 'rechazado', 'rechazados'));
+    return parts.join(', ');
+  }
+
   async function mineView() {
     if (!requireLogin()) return;
     loading();
     const videos = await Api.get('/api/videos?mine=1');
     render(wrap(
       h('div', { class: 'page-head block-head', style: 'margin-bottom:0' },
-        h('div', {}, h('h1', { class: 'title-lg', text: 'Mis cortos' }), h('p', { class: 'muted', text: plural(videos.length, 'corto publicado', 'cortos publicados') })),
+        h('div', {}, h('h1', { class: 'title-lg', text: 'Mis cortos' }), h('p', { class: 'muted', text: mineSummary(videos) })),
         h('a', { href: '#/subir', class: 'btn' }, icon('upload'), 'Subir corto')),
       videos.length ? grid(videos) : emptyState('Aún no publicas ningún corto', 'Cuando subas el de tu equipo lo verás aquí.'),
       h('div', { style: 'height:3rem' }),
@@ -720,7 +849,9 @@
     if (!requireLogin()) return;
     if (!isRole('admin')) { errorView(new Error('Esta sección es solo para administradores.')); return; }
     loading();
-    const [users, reports, groups] = await Promise.all([Api.get('/api/users'), Api.get('/api/reports'), Api.get('/api/videos/groups')]);
+    const [users, reports, groups, queue] = await Promise.all([
+      Api.get('/api/users'), Api.get('/api/reports'), Api.get('/api/videos/groups'), Api.get('/api/videos/pending')]);
+    refreshAdminDot();
     const refresh = () => adminView().catch(errorView);
     const act = (fn, msg) => async () => {
       try { await fn(); toast(msg); refresh(); } catch (e) { toast(e.message, true); }
@@ -762,13 +893,38 @@
 
     const pending = users.filter((u) => u.role === 'user' && !u.suspended).length;
 
+    const queueList = queue.map((video) => {
+      const s = spec(video.specialty);
+      return h('div', { class: 'report' },
+        h('img', { src: video.thumbnailUrl, alt: '' }),
+        h('div', {},
+          h('a', { href: `#/video/${video.id}`, class: 'title-sm', style: 'text-decoration:none', text: video.title }),
+          h('div', { class: 'muted small', text: [
+            video.semester ? `${video.semester}° ${s?.label ?? ''}` : 'Sin grupo',
+            `${video.author?.name ?? 'Equipo'}, ${plural(video.teamSize, 'integrante', 'integrantes')}`,
+            `subido el ${fmtDate(video.updatedAt)}`].join(' · ') }),
+          h('p', { class: 'small', style: 'margin:.35rem 0 0', text: video.teamMembers.join(', ') })),
+        moderationActions(video, refresh));
+    });
+
+    const backupBtn = h('button', { class: 'btn secondary sm', type: 'button', onclick: async () => {
+      backupBtn.disabled = true;
+      try { await Api.download('/api/admin/backup'); toast('Respaldo descargado'); }
+      catch (e) { toast(e.message, true); }
+      backupBtn.disabled = false;
+    } }, icon('download'), 'Descargar respaldo');
+
     render(wrap(
       h('div', { class: 'page-head' }, h('h1', { class: 'title-lg', text: 'Administrar' })),
       h('div', { class: 'stat-row' },
         h('div', { class: 'stat' }, h('strong', { text: String(groups.total) }), h('span', { text: 'cortos publicados' })),
         h('div', { class: 'stat' }, h('strong', { text: String(pending) }), h('span', { text: 'cuentas sin activar' })),
+        h('div', { class: 'stat' }, h('strong', { text: String(queue.length) }), h('span', { text: 'cortos por aprobar' })),
         h('div', { class: 'stat' }, h('strong', { text: String(reports.length) }), h('span', { text: 'cortos con reportes' }))),
-      h('h2', { class: 'title-md', style: 'margin-bottom:1rem', text: 'Reportes' }),
+      h('h2', { class: 'title-md', style: 'margin-bottom:1rem' }, 'Por aprobar', queue.length ? h('span', { class: 'count-pill', text: String(queue.length) }) : null),
+      queue.length ? h('div', { class: 'panel', style: 'margin-bottom:2.5rem' }, queueList)
+        : h('p', { class: 'muted', style: 'margin:0 0 2.5rem', text: 'No hay cortos esperando aprobación.' }),
+      h('h2', { class: 'title-md', style: 'margin-bottom:1rem' }, 'Reportes', reports.length ? h('span', { class: 'count-pill', text: String(reports.length) }) : null),
       reports.length ? h('div', { class: 'panel', style: 'margin-bottom:2.5rem' }, reportList)
         : h('p', { class: 'muted', style: 'margin:0 0 2.5rem', text: 'No hay reportes pendientes.' }),
       h('div', { class: 'block-head', style: 'margin-bottom:1rem' },
@@ -777,6 +933,11 @@
       h('div', { class: 'panel table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, ['Cuenta', 'Rol', 'Registro', ''].map((t) => h('th', { text: t })))),
         h('tbody', {}, rows))),
+      h('div', { class: 'panel backup' },
+        h('div', {},
+          h('h2', { class: 'title-sm', text: 'Respaldo' }),
+          h('p', { class: 'muted small', text: 'Descarga cuentas, cortos, comentarios y reportes en un archivo. Las contraseñas van cifradas. Los archivos de video y las miniaturas no se incluyen.' })),
+        backupBtn),
       h('div', { style: 'height:3rem' }),
     ));
   }

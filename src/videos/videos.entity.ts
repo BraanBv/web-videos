@@ -1,5 +1,8 @@
 import type { Specialty } from './groups';
 
+/** pending: espera aprobación de un admin · approved: publicado · rejected: rechazado con motivo. */
+export type VideoStatus = 'pending' | 'approved' | 'rejected';
+
 export interface Video {
   id: string;
   title: string;
@@ -16,6 +19,10 @@ export interface Video {
   userId: string;
   /** Oculto automáticamente por reportes hasta que un admin lo revise. */
   hidden: boolean;
+  /** Sin valor en videos anteriores a la aprobación previa: cuentan como aprobados. */
+  status?: VideoStatus;
+  rejectionReason?: string | null;
+  views?: number;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -24,6 +31,9 @@ export interface Video {
 export interface VideoResponse extends Omit<Video, 'filename' | 'thumbnailFilename' | 'deletedAt'> {
   videoUrl: string;
   thumbnailUrl: string;
+  status: VideoStatus;
+  rejectionReason: string | null;
+  views: number;
   author: { id: string; name: string } | null;
   likes: number;
   liked: boolean;

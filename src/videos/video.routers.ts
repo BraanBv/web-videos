@@ -8,6 +8,9 @@ import {
   getVideoController,
   getVideosController,
   updateVideoController,
+  getPendingController,
+  moderateVideoController,
+  addViewController,
 } from './video.controller';
 
 const router: Router = Router();
@@ -16,7 +19,10 @@ const router: Router = Router();
 router.post('/', requireAuth, requireRole('creator', 'admin'), videoUpload, createVideoController);
 router.get('/', optionalAuth, getVideosController);
 router.get('/groups', optionalAuth, getGroupsController);
+router.get('/pending', requireAuth, requireRole('admin'), getPendingController);
 router.get('/:id', optionalAuth, getVideoController);
+router.post('/:id/moderate', requireAuth, requireRole('admin'), moderateVideoController);
+router.post('/:id/view', optionalAuth, addViewController);
 router.patch('/:id', requireAuth, videoUpload, updateVideoController);
 router.delete('/:id', requireAuth, deleteVideoController);
 

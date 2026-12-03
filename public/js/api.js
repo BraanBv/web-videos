@@ -56,8 +56,25 @@ const Api = (() => {
     });
   }
 
+  /** Descarga un archivo que requiere el token (un <a href> no puede mandar el encabezado Authorization). */
+  async function download(url) {
+    const res = await fetch(url, { headers: session.token ? { Authorization: `Bearer ${session.token}` } : {} });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || `Error ${res.status}`);
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'descarga';
+    const href = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement('a'), { href, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+
   return {
     session,
+    download,
     get: (url) => request('GET', url),
     post: (url, body) => request('POST', url, body ?? {}),
     patch: (url, body) => request('PATCH', url, body ?? {}),

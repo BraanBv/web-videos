@@ -12,11 +12,12 @@ const save = (video: Video): Video => {
   return video;
 };
 
-const update = (id: string, changes: Partial<Video>): Video | undefined => {
+/** `touch = false` no cambia updatedAt (p. ej. al sumar una vista). */
+const update = (id: string, changes: Partial<Video>, touch = true): Video | undefined => {
   const db = getDB();
   const video = db.videos.find((v) => v.id === id && !v.deletedAt);
   if (!video) return undefined;
-  Object.assign(video, changes, { updatedAt: new Date().toISOString() });
+  Object.assign(video, changes, touch ? { updatedAt: new Date().toISOString() } : {});
   saveDB(db);
   return video;
 };
